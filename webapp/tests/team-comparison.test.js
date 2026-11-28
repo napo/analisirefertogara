@@ -52,6 +52,23 @@ test('teamComparison on a real five-set scoresheet', () => {
   assert.ok(reading.serve.length >= 1)
 })
 
+test('pointSequence: one entry per rally, breaks of a team = points the other concedes in cambio palla', () => {
+  const data = teamComparison(matchStates(match()))
+  const seq = data.sequence
+  assert.equal(seq.length, 5)
+  assert.equal(seq[0].rallies.length, 44)
+  assert.equal(seq[0].servesFirst, 'own')
+  for (const s of seq) {
+    assert.equal(s.rallies.filter(r => r.winner === 'own').length, s.score.own)
+    assert.equal(s.breaks.own + s.sideOuts.own, s.score.own)
+    assert.equal(s.breaks.own, data.perSet.find(p => p.set === s.set).own.breaks)
+  }
+  assert.equal(seq.reduce((n, s) => n + s.breaks.other, 0), data.total.other.breaks)
+  const reading = comparisonReading(data, { team: 'Casa', opponent: 'Ospiti' })
+  assert.ok(reading.sequence[0].startsWith('Punti in break: Casa 50, Ospiti 44'))
+  assert.ok(reading.sequence.at(-1).includes('8 punti di fila, di Ospiti'))
+})
+
 test('without setters the rotations are not shown but the rest is', () => {
   const m = match()
   const data = teamComparison(matchStates({ ...m, roster: m.roster.map(p => ({ ...p, isSetter: false })) }))
