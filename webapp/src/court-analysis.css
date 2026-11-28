@@ -251,3 +251,10 @@ button.vs-rc-cell:focus-visible, button.vs-rc-cell[aria-pressed="true"] { outlin
 .vs-tc-bal-legend { margin-top: .5rem; }
 .vs-tc-bal-legend i.best-box { background: none; outline: 2px solid var(--vs-best); }
 .vs-tc-bal-legend i.worst-box { background: none; outline: 2px dashed var(--vs-worst); }
+@media (max-width: 640px) {
+  .vs-tc-bal-row { grid-template-columns: minmax(0, 1fr) 1.8rem minmax(0, 1fr); }
+  .vs-tc-bal-cell { gap: .2rem; }
+  .vs-tc-bal-cell span { font-size: .7rem; min-width: 1.3rem; }
+  .vs-tc-bal-cell i { max-width: calc(100% - 1.5rem); height: .7rem; }
+  .vs-tc-bal-cell i.best, .vs-tc-bal-cell i.worst { outline-offset: 1px; }
+}

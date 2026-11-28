@@ -211,7 +211,7 @@ function BalanceHalf({ row, max, flag, side }) {
   return <div className={`vs-tc-bal-half ${side}`}>{side === 'left' ? <>{outer}{inner}</> : <>{inner}{outer}</>}</div>
 }
 
-function RotationBalance({ data, team, opponent }) {
+function RotationBalance({ data, team, opponent, printing = false }) {
   const [set, setSet] = useState('all')
   const own = rotationBalance(data.sets, 'own', set), other = rotationBalance(data.sets, 'other', set)
   if (!own.known && !other.known) return null
@@ -220,11 +220,12 @@ function RotationBalance({ data, team, opponent }) {
   return (
     <div className="vs-tc-bal">
       <h4>Rotazioni migliori e peggiori: punti vinti − persi in ogni P</h4>
-      <div className="vs-flow-tabs vs-tc-bal-sets" role="group" aria-label="Set">
+      {!printing && <div className="vs-flow-tabs vs-tc-bal-sets" role="group" aria-label="Set">
         {[['all', 'Tutta la gara'], ...data.sequence.map(s => [String(s.set), `Set ${s.set}`])].map(([key, label]) => (
           <button key={key} type="button" aria-pressed={set === key} className={`vs-flow-tab${set === key ? ' active' : ''}`} onClick={() => setSet(key)}>{label}</button>
         ))}
-      </div>
+      </div>}
+      {printing && <p className="vs-court-note">Tutta la gara</p>}
       <Names team={team} opponent={opponent} />
       {own.rows.map((o, i) => {
         const t = other.rows[i]
@@ -245,7 +246,7 @@ function RotationBalance({ data, team, opponent }) {
   )
 }
 
-function SequenceChart({ data, team, opponent, reading }) {
+function SequenceChart({ data, team, opponent, reading, printing }) {
   return (
     <>
       <div className="vs-tc-legend">
@@ -258,7 +259,7 @@ function SequenceChart({ data, team, opponent, reading }) {
         columns={Math.max(...data.sequence.map(item => item.rallies.length))} />)}
       <p className="vs-court-note">A destra, i punti in break di ciascuna squadra nel set: quelli dell’avversaria sono i punti che {team} ha subito in cambio palla.</p>
       <Reading sentences={reading.sequence} />
-      <RotationBalance data={data} team={team} opponent={opponent} />
+      <RotationBalance data={data} team={team} opponent={opponent} printing={printing} />
     </>
   )
 }
@@ -272,7 +273,7 @@ export default function TeamComparison({ match, printing = false, printToggle = 
   const reading = useMemo(() => comparisonReading(data, { team, opponent }), [data, team, opponent])
   if (!data.rallies) return null
   const props = { data, team, opponent, reading }
-  const charts = { sets: <SetsChart {...props} />, rotations: <RotationsChart {...props} />, serve: <ServeChart {...props} />, sequence: <SequenceChart {...props} /> }
+  const charts = { sets: <SetsChart {...props} />, rotations: <RotationsChart {...props} />, serve: <ServeChart {...props} />, sequence: <SequenceChart {...props} printing={printing} /> }
 
   return (
     <section className="vs-card vs-tc">
