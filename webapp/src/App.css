@@ -2415,3 +2415,29 @@
 .vs-analysis-tabs .vs-flow-tab { font-size: 0.9rem; padding: 0.45rem 0.95rem; min-height: 2.5rem; }
 .vs-analysis-tabs .vs-flow-tab:focus-visible { outline: 3px solid var(--vs-focus); outline-offset: 2px; }
 @media (max-width: 900px) { .vs-analysis-tabs { position: static; } }
+
+/* Storico gare: help on keeping the archive (closed by default), selected rows, one card per match on phones */
+.vs-archive-help { margin-top: 0.5rem; font-size: 0.88rem; max-width: 48rem; }
+.vs-archive-help summary { cursor: pointer; font-weight: 600; color: var(--vs-heading); width: fit-content; }
+.vs-archive-help p { margin: 0.5rem 0 0; color: var(--vs-text); }
+.vs-history-table tr.selected { background: var(--vs-surface-2); box-shadow: inset 3px 0 0 var(--vs-cp); }
+@media (max-width: 640px) {
+  .vs-history-wrap { overflow: visible; border: 0; }
+  .vs-history-table, .vs-history-table tbody { display: block; width: 100%; }
+  .vs-history-table thead tr { display: flex; align-items: center; gap: 0.5rem; padding: 0 0 0.5rem; }
+  .vs-history-table thead th { display: none; border: 0; }
+  .vs-history-table thead th:first-child { display: block; width: auto !important; padding: 0 0.75rem; }
+  .vs-history-table thead th:first-child { display: flex; align-items: center; background: none; text-transform: none; letter-spacing: normal; }
+  .vs-history-table thead th:first-child::after { content: 'Seleziona tutte'; margin-left: 0.5rem; font-weight: 500; color: var(--vs-muted); font-size: 0.88rem; }
+  .vs-history-table tbody tr {
+    display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.35rem 0.6rem; align-items: center;
+    border: 1px solid var(--vs-border); border-radius: var(--vs-radius); padding: 0.7rem 0.75rem; margin-bottom: 0.6rem;
+  }
+  .vs-history-table td { display: block; border: 0; padding: 0; text-align: left !important; }
+  .vs-history-check { grid-column: 1; grid-row: 1; }
+  .vs-history-date { grid-column: 2; grid-row: 1; color: var(--vs-muted); font-size: 0.85rem; }
+  .vs-history-match { grid-column: 1 / -1; grid-row: 2; }
+  .vs-history-result { grid-column: 1 / -1; grid-row: 3; }
+  .vs-history-actions { grid-column: 1 / -1; grid-row: 4; padding-top: 0.2rem !important; }
+  .vs-history-actions .vs-btn { min-height: 2.5rem; }
+}
