@@ -87,7 +87,7 @@ export function teamComparison(sets) {
 // break points of one team are the points the other one concedes in cambio palla.
 export function pointSequence(sets) {
   return sets.filter(set => set.states.length).map(set => {
-    const rallies = set.states.map(s => ({ winner: s.winner, server: s.servingTeam, brk: s.winner === s.servingTeam, score: s.score, P: knownP(s.teams?.own?.P) ? s.teams.own.P : null }))
+    const rallies = set.states.map(s => ({ winner: s.winner, server: s.servingTeam, brk: s.winner === s.servingTeam, score: s.score, P: { own: knownP(s.teams?.own?.P) ? s.teams.own.P : null, other: knownP(s.teams?.other?.P) ? s.teams.other.P : null } }))
     const count = (team, brk) => rallies.filter(r => r.winner === team && r.brk === brk).length
     const last = set.states.at(-1).score
     // where the progressive score is written: at the end of a series (2+ points in a row) and at the end of the set
@@ -95,11 +95,18 @@ export function pointSequence(sets) {
       const ends = i === rallies.length - 1 || rallies[i + 1].winner !== r.winner
       return ends && (i === rallies.length - 1 || (i > 0 && rallies[i - 1].winner === r.winner))
     })
-    // own rotation written where it changes (and at the start)
-    const rotationAt = rallies.map((r, i) => r.P !== null && (i === 0 || rallies[i - 1].P !== r.P))
+    // serving turns: rallies with the same server (until a cambio palla) and the same P of both teams
+    // (a substitution or a double change can move the setter inside a turn)
+    const segments = []
+    rallies.forEach((r, i) => {
+      const last = segments.at(-1)
+      if (last && last.server === r.server && last.P.own === r.P.own && last.P.other === r.P.other) last.end = i
+      else segments.push({ start: i, end: i, server: r.server, P: r.P })
+    })
     return {
       scoreAt,
-      rotationAt,
+      segments,
+      rotationsKnown: { own: rallies.some(r => r.P.own !== null), other: rallies.some(r => r.P.other !== null) },
       set: set.set,
       servesFirst: set.servesFirst || set.states[0].servingTeam,
       score: { own: last.own, other: last.other },

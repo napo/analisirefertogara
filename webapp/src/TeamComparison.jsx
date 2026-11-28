@@ -133,7 +133,7 @@ function ServeChart({ data, team, opponent, reading }) {
 
 // One set as a strip: a column per rally, the point on the lane of the team that won it (own above),
 // a line joining the points in order. Square = break point (won while serving), circle = cambio palla.
-const COL = 14, LANE_OWN = 24, LANE_OTHER = 60, ROTATION = 96, HEIGHT = 106
+const COL = 14, ROT_OWN = 12, LANE_OWN = 44, LANE_OTHER = 80, ROT_OTHER = 114, HEIGHT = 122
 // columns: the longest set of the match, so every set has the same scale (a short set does not stretch)
 function SequenceStrip({ seq, team, opponent, columns }) {
   const n = seq.rallies.length
@@ -153,13 +153,29 @@ function SequenceStrip({ seq, team, opponent, columns }) {
         <div className="vs-tc-seq-names" aria-hidden="true">
           <span style={{ top: `${(LANE_OWN / HEIGHT) * 100}%` }}>{team}</span>
           <span style={{ top: `${(LANE_OTHER / HEIGHT) * 100}%` }}>{opponent}</span>
-          {seq.rotationAt.some(Boolean) && <span className="rot" style={{ top: `${(ROTATION / HEIGHT) * 100 - 3}%` }}>rotazione</span>}
+          {seq.rotationsKnown.own && <span className="rot" style={{ top: `${(ROT_OWN / HEIGHT) * 100}%` }}>rotazione</span>}
+          {seq.rotationsKnown.other && <span className="rot" style={{ top: `${(ROT_OTHER / HEIGHT) * 100}%` }}>rotazione</span>}
         </div>
         <div className="vs-tc-seq-scroll">
           <svg viewBox={`0 0 ${width} ${HEIGHT}`} style={{ minWidth: `${Math.max(n, columns) * 11}px` }} role="img" aria-label={label}>
             <line x1="0" x2={width} y1={LANE_OWN} y2={LANE_OWN} className="lane" />
             <line x1="0" x2={width} y1={LANE_OTHER} y2={LANE_OTHER} className="lane" />
-            {seq.rotationAt.some(Boolean) && <line x1="0" x2={width} y1={ROTATION - 12} y2={ROTATION - 12} className="lane dashed" />}
+            {seq.segments.map(g => {
+              const x1 = x(g.start) - COL / 2 + 1.5, x2 = x(g.end) + COL / 2 - 1.5, mid = (x(g.start) + x(g.end)) / 2
+              const phase = team => (g.server === team ? 'bp' : 'cp')
+              return (
+                <g key={`g${g.start}`} className="seg">
+                  {seq.rotationsKnown.own && <>
+                    <line x1={x1} x2={x2} y1={ROT_OWN + 5} y2={ROT_OWN + 5} className={`segline ${phase('own')}`} />
+                    <text x={mid} y={ROT_OWN + 2} className={`rot ${phase('own')}`}>{g.P.own ? `P${g.P.own}` : '?'}</text>
+                  </>}
+                  {seq.rotationsKnown.other && <>
+                    <line x1={x1} x2={x2} y1={ROT_OTHER - 9} y2={ROT_OTHER - 9} className={`segline ${phase('other')}`} />
+                    <text x={mid} y={ROT_OTHER + 2} className={`rot ${phase('other')}`}>{g.P.other ? `P${g.P.other}` : '?'}</text>
+                  </>}
+                </g>
+              )
+            })}
             <path d={path} className="trace" />
             {seq.rallies.map((r, i) => {
               const cx = x(i), cy = y(r.winner)
@@ -169,7 +185,6 @@ function SequenceStrip({ seq, team, opponent, columns }) {
                     ? <rect x={cx - 4.5} y={cy - 4.5} width="9" height="9" rx="1.5" className="bp" />
                     : <circle cx={cx} cy={cy} r="4.5" className="cp" />}
                   {seq.scoreAt[i] && <text x={cx} y={r.winner === 'own' ? cy - 10 : cy + 17} className="mark">{r.score.own}-{r.score.other}</text>}
-                  {seq.rotationAt[i] && <text x={cx} y={ROTATION} className={`rot p${r.P}`}>P{r.P}</text>}
                   <title>{`${r.score.own}–${r.score.other}: punto ${r.winner === 'own' ? team : opponent} ${r.brk ? 'in break (al servizio)' : 'in cambio palla'}`}</title>
                 </g>
               )
@@ -191,7 +206,7 @@ function SequenceChart({ data, team, opponent, reading }) {
       <div className="vs-tc-legend">
         <span><i className="bp" />Punto in break (della squadra al servizio)</span>
         <span><i className="cp round" />Punto in cambio palla</span>
-        <span>Punteggio scritto alla fine di ogni serie di 2 o più punti; sotto, la rotazione (P) di {team} quando cambia</span>
+        <span>Punteggio scritto alla fine di ogni serie di 2 o più punti. Sopra la P di {team}, sotto quella di {opponent}, per ogni turno di battuta: in blu chi batte (BP), in arancione chi riceve (CP)</span>
         <span>La linea segue i punti in ordine: quando cambia riga il punto passa all’altra squadra</span>
       </div>
       {data.sequence.map(seq => <SequenceStrip key={seq.set} seq={seq} team={team} opponent={opponent}

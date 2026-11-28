@@ -64,6 +64,16 @@ test('pointSequence: one entry per rally, breaks of a team = points the other co
     assert.equal(s.breaks.own, data.perSet.find(p => p.set === s.set).own.breaks)
   }
   assert.equal(seq.reduce((n, s) => n + s.breaks.other, 0), data.total.other.breaks)
+  // serving turns cover every rally once; inside a turn the server does not change
+  for (const s of seq) {
+    assert.equal(s.segments[0].start, 0)
+    assert.equal(s.segments.at(-1).end, s.rallies.length - 1)
+    s.segments.forEach((g, i) => {
+      if (i) assert.equal(g.start, s.segments[i - 1].end + 1)
+      for (let k = g.start; k <= g.end; k++) assert.equal(s.rallies[k].server, g.server)
+    })
+  }
+  assert.ok(seq.every(s => s.rotationsKnown.own && s.rotationsKnown.other))
   const reading = comparisonReading(data, { team: 'Casa', opponent: 'Ospiti' })
   assert.ok(reading.sequence[0].startsWith('Punti in break: Casa 50, Ospiti 44'))
   assert.ok(reading.sequence.at(-1).includes('8 punti di fila, di Ospiti'))
