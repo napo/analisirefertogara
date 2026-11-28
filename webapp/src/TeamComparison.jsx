@@ -133,7 +133,7 @@ function ServeChart({ data, team, opponent, reading }) {
 
 // One set as a strip: a column per rally, the point on the lane of the team that won it (own above),
 // a line joining the points in order. Square = break point (won while serving), circle = cambio palla.
-const COL = 14, LANE_OWN = 22, LANE_OTHER = 58, HEIGHT = 80
+const COL = 14, LANE_OWN = 24, LANE_OTHER = 60, ROTATION = 96, HEIGHT = 106
 // columns: the longest set of the match, so every set has the same scale (a short set does not stretch)
 function SequenceStrip({ seq, team, opponent, columns }) {
   const n = seq.rallies.length
@@ -150,21 +150,26 @@ function SequenceStrip({ seq, team, opponent, columns }) {
         <span className="vs-tc-seq-lanes">sopra {team}, sotto {opponent}</span>
       </div>
       <div className="vs-tc-seq-body">
-        <div className="vs-tc-seq-names" aria-hidden="true"><span>{team}</span><span>{opponent}</span></div>
+        <div className="vs-tc-seq-names" aria-hidden="true">
+          <span style={{ top: `${(LANE_OWN / HEIGHT) * 100}%` }}>{team}</span>
+          <span style={{ top: `${(LANE_OTHER / HEIGHT) * 100}%` }}>{opponent}</span>
+          {seq.rotationAt.some(Boolean) && <span className="rot" style={{ top: `${(ROTATION / HEIGHT) * 100 - 3}%` }}>rotazione</span>}
+        </div>
         <div className="vs-tc-seq-scroll">
           <svg viewBox={`0 0 ${width} ${HEIGHT}`} style={{ minWidth: `${Math.max(n, columns) * 11}px` }} role="img" aria-label={label}>
             <line x1="0" x2={width} y1={LANE_OWN} y2={LANE_OWN} className="lane" />
             <line x1="0" x2={width} y1={LANE_OTHER} y2={LANE_OTHER} className="lane" />
+            {seq.rotationAt.some(Boolean) && <line x1="0" x2={width} y1={ROTATION - 12} y2={ROTATION - 12} className="lane dashed" />}
             <path d={path} className="trace" />
             {seq.rallies.map((r, i) => {
               const cx = x(i), cy = y(r.winner)
-              const points = r.score[r.winner]
               return (
                 <g key={i}>
                   {r.brk
                     ? <rect x={cx - 4.5} y={cy - 4.5} width="9" height="9" rx="1.5" className="bp" />
                     : <circle cx={cx} cy={cy} r="4.5" className="cp" />}
-                  {points % 5 === 0 && <text x={cx} y={r.winner === 'own' ? cy - 9 : cy + 16} className="mark">{points}</text>}
+                  {seq.scoreAt[i] && <text x={cx} y={r.winner === 'own' ? cy - 10 : cy + 17} className="mark">{r.score.own}-{r.score.other}</text>}
+                  {seq.rotationAt[i] && <text x={cx} y={ROTATION} className={`rot p${r.P}`}>P{r.P}</text>}
                   <title>{`${r.score.own}–${r.score.other}: punto ${r.winner === 'own' ? team : opponent} ${r.brk ? 'in break (al servizio)' : 'in cambio palla'}`}</title>
                 </g>
               )
@@ -172,8 +177,8 @@ function SequenceStrip({ seq, team, opponent, columns }) {
           </svg>
         </div>
         <div className="vs-tc-seq-totals">
-          <span title={`Punti in break di ${team}`}><b>{seq.breaks.own}</b> BP</span>
-          <span title={`Punti in break di ${opponent}: per ${team} sono punti subiti in cambio palla`}><b>{seq.breaks.other}</b> BP</span>
+          <span style={{ top: `${(LANE_OWN / HEIGHT) * 100}%` }} title={`Punti in break di ${team}`}><b>{seq.breaks.own}</b> BP</span>
+          <span style={{ top: `${(LANE_OTHER / HEIGHT) * 100}%` }} title={`Punti in break di ${opponent}: per ${team} sono punti subiti in cambio palla`}><b>{seq.breaks.other}</b> BP</span>
         </div>
       </div>
     </div>
@@ -186,6 +191,7 @@ function SequenceChart({ data, team, opponent, reading }) {
       <div className="vs-tc-legend">
         <span><i className="bp" />Punto in break (della squadra al servizio)</span>
         <span><i className="cp round" />Punto in cambio palla</span>
+        <span>Punteggio scritto alla fine di ogni serie di 2 o più punti; sotto, la rotazione (P) di {team} quando cambia</span>
         <span>La linea segue i punti in ordine: quando cambia riga il punto passa all’altra squadra</span>
       </div>
       {data.sequence.map(seq => <SequenceStrip key={seq.set} seq={seq} team={team} opponent={opponent}

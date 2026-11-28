@@ -199,7 +199,8 @@ button.vs-rc-cell:focus-visible, button.vs-rc-cell[aria-pressed="true"] { outlin
 .vs-tc-seq { border-top: 1px solid var(--vs-border); padding: .5rem 0 .4rem; break-inside: avoid; }
 .vs-tc-seq-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem .7rem; font-size: .85rem; color: var(--vs-heading); margin-bottom: .2rem; }
 .vs-tc-seq-body { display: grid; grid-template-columns: minmax(4.5rem, 9rem) minmax(0, 1fr) auto; align-items: stretch; gap: .5rem; }
-.vs-tc-seq-names, .vs-tc-seq-totals { display: flex; flex-direction: column; justify-content: space-around; font-size: .78rem; line-height: 1.15; }
+.vs-tc-seq-names, .vs-tc-seq-totals { position: relative; font-size: .78rem; line-height: 1.15; min-width: 3.2rem; }
+.vs-tc-seq-names span, .vs-tc-seq-totals span { position: absolute; left: 0; right: 0; transform: translateY(-50%); }
 .vs-tc-seq-names span { font-weight: 700; color: var(--vs-heading); overflow-wrap: anywhere; }
 .vs-tc-seq-totals { text-align: right; color: var(--vs-muted); white-space: nowrap; }
 .vs-tc-seq-totals b { color: var(--vs-heading); font-size: .9rem; }
@@ -209,7 +210,10 @@ button.vs-rc-cell:focus-visible, button.vs-rc-cell[aria-pressed="true"] { outlin
 .vs-tc-seq .trace { fill: none; stroke: var(--vs-muted); stroke-width: 1.5; stroke-linejoin: round; opacity: .7; }
 .vs-tc-seq .bp { fill: var(--vs-bp); }
 .vs-tc-seq .cp { fill: var(--vs-cp); }
-.vs-tc-seq .mark { font-size: 9px; text-anchor: middle; fill: var(--vs-muted); font-family: inherit; }
+.vs-tc-seq .mark { font-size: 9px; font-weight: 700; text-anchor: middle; fill: var(--vs-heading); font-family: inherit; font-variant-numeric: tabular-nums; }
+.vs-tc-seq .lane.dashed { stroke-dasharray: 2 3; }
+.vs-tc-seq .rot { font-size: 9px; font-weight: 700; text-anchor: middle; fill: var(--vs-muted); font-family: inherit; }
+.vs-tc-seq-names .rot { font-weight: 500; color: var(--vs-muted); font-size: .7rem; }
 .vs-tc-seq-lanes { display: none; font-size: .78rem; color: var(--vs-muted); flex-basis: 100%; }
 @media (max-width: 640px) {
   .vs-tc-seq-body { grid-template-columns: minmax(0, 1fr) auto; }

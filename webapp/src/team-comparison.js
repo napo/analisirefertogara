@@ -87,10 +87,19 @@ export function teamComparison(sets) {
 // break points of one team are the points the other one concedes in cambio palla.
 export function pointSequence(sets) {
   return sets.filter(set => set.states.length).map(set => {
-    const rallies = set.states.map(s => ({ winner: s.winner, server: s.servingTeam, brk: s.winner === s.servingTeam, score: s.score }))
+    const rallies = set.states.map(s => ({ winner: s.winner, server: s.servingTeam, brk: s.winner === s.servingTeam, score: s.score, P: knownP(s.teams?.own?.P) ? s.teams.own.P : null }))
     const count = (team, brk) => rallies.filter(r => r.winner === team && r.brk === brk).length
     const last = set.states.at(-1).score
+    // where the progressive score is written: at the end of a series (2+ points in a row) and at the end of the set
+    const scoreAt = rallies.map((r, i) => {
+      const ends = i === rallies.length - 1 || rallies[i + 1].winner !== r.winner
+      return ends && (i === rallies.length - 1 || (i > 0 && rallies[i - 1].winner === r.winner))
+    })
+    // own rotation written where it changes (and at the start)
+    const rotationAt = rallies.map((r, i) => r.P !== null && (i === 0 || rallies[i - 1].P !== r.P))
     return {
+      scoreAt,
+      rotationAt,
       set: set.set,
       servesFirst: set.servesFirst || set.states[0].servingTeam,
       score: { own: last.own, other: last.other },
