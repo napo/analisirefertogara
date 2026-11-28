@@ -1576,6 +1576,14 @@ function MainApp() {
                   <p className="vs-card-subtitle">
                     Le gare salvate in questo browser su questo dispositivo. Esporta l’archivio (.zrv) per conservarle o trasferirle.
                   </p>
+                  <details className="vs-archive-help">
+                    <summary>Come conservare e trasferire l’archivio</summary>
+                    <p>
+                      Le gare sono salvate in questo browser o in questa app, su questo dispositivo: cancellando i dati del sito puoi perderle.
+                      Per metterle al sicuro esporta un file .zrv, con gare, PDF originali e tabelle CSV, e riaprilo con «Importa archivio» qui o su un altro dispositivo.
+                      Per tenere allineati più dispositivi, collega Google Drive, Dropbox o OneDrive da «Referti di gara». Trovi i dettagli in «Informazioni».
+                    </p>
+                  </details>
                 </div>
                 <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
                   <button
@@ -1669,8 +1677,8 @@ function MainApp() {
                     </div>
                   )}
 
-                  <div className="vs-table-wrap">
-                    <table className="vs-table">
+                  <div className="vs-table-wrap vs-history-wrap">
+                    <table className="vs-table vs-history-table">
                       <thead>
                         <tr>
                           <th style={{ width: '40px', textAlign: 'center' }}>
@@ -1698,8 +1706,8 @@ function MainApp() {
                           const year = m.date.slice(0, 4)
                           const isChecked = selectedHistoryIds.includes(m.id)
                           return (
-                            <tr key={m.id} style={{ background: isChecked ? 'rgba(230, 81, 0, 0.04)' : undefined }}>
-                              <td style={{ textAlign: 'center' }}>
+                            <tr key={m.id} className={isChecked ? 'selected' : undefined}>
+                              <td className="vs-history-check" style={{ textAlign: 'center' }}>
                                 <input
                                   type="checkbox"
                                   checked={isChecked}
@@ -1712,8 +1720,8 @@ function MainApp() {
                                   title={`Seleziona gara ${m.team} vs ${m.opponent}`}
                                 />
                               </td>
-                              <td className="tabular-nums" style={{ fontWeight: 600 }}>{`${day}/${month}/${year}`}</td>
-                              <td>
+                              <td className="tabular-nums vs-history-date" style={{ fontWeight: 600 }}>{`${day}/${month}/${year}`}</td>
+                              <td className="vs-history-match">
                                 <MatchTeams match={m} onAnalyse={analyseMatch} />
                                 <div className="vs-metric-detail">{matchHeading(m)}</div>
                                 {(m.location || m.venue) && (
@@ -1732,9 +1740,9 @@ function MainApp() {
                                   </span>
                                 )}
                               </td>
-                              <td className="tabular-nums"><MatchResult match={m} /></td>
-                              <td className="num-cell">
-                                <div style={{ display: 'inline-flex', gap: '0.4rem' }}>
+                              <td className="tabular-nums vs-history-result"><MatchResult match={m} /></td>
+                              <td className="num-cell vs-history-actions">
+                                <div style={{ display: 'inline-flex', gap: '0.4rem', flexWrap: 'wrap' }}>
                                   <button
                                     type="button"
                                     className="vs-btn vs-btn-sm vs-btn-secondary"
@@ -1787,35 +1795,6 @@ function MainApp() {
               )}
             </div>
 
-            {/* Local Storage info card */}
-            <div className="vs-card">
-              <h2 className="vs-card-title" style={{ marginBottom: '0.4rem' }}>Copia e trasferimento dell’archivio</h2>
-              <p style={{ color: 'var(--vs-text)', fontSize: '0.92rem', margin: '0 0 1rem', maxWidth: '48rem' }}>
-                Le gare sono salvate in questo browser o in questa app, su questo dispositivo: cancellando i dati del sito puoi perderle.
-                Per metterle al sicuro esporta un file .zrv, con gare, PDF originali e tabelle CSV, e riaprilo con «Importa archivio» qui o su un altro dispositivo.
-                Per tenere allineati più dispositivi, collega Google Drive, Dropbox o OneDrive da «Referti di gara». Trovi i dettagli in «Informazioni».
-              </p>
-              <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
-                <button
-                  type="button"
-                  className="vs-btn vs-btn-sm vs-btn-secondary"
-                  disabled={!matches.length}
-                  onClick={() => exportBackup()}
-                >
-                  Esporta tutto (.zrv)
-                </button>
-                <button
-                  type="button"
-                  title="Apri un file .zrv (o un vecchio backup .json): tutte le gare vengono verificate e aggiunte all’archivio locale, senza estrarre nulla. Serve anche a ripristinare un archivio."
-                  className="vs-btn vs-btn-sm vs-btn-secondary"
-                  onClick={() => {
-                    if (backupInputRef.current) backupInputRef.current.click()
-                  }}
-                >
-                  Importa archivio
-                </button>
-              </div>
-            </div>
           </section>
         )}
 
