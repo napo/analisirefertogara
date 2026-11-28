@@ -4,10 +4,10 @@
 // Counts from team-comparison.js; the analyzed team is on the left, the opponent on the right.
 import { useMemo, useState } from 'react'
 import { matchStates } from './rally-state.js'
-import { comparisonReading, teamComparison } from './team-comparison.js'
+import { balanceReading, comparisonReading, rotationBalance, teamComparison } from './team-comparison.js'
 import './court-analysis.css'
 
-const TABS = [['sets', 'Set per set'], ['rotations', 'Rotazioni a specchio'], ['serve', 'Servizio e ricezione']]
+const TABS = [['sets', 'Set per set'], ['rotations', 'Rotazioni a specchio'], ['serve', 'Servizio e ricezione'], ['sequence', 'Sequenza dei punti']]
 const pct = value => (value == null ? '—' : `${value}%`)
 
 function Tile({ label, own, other, format = String }) {
@@ -131,6 +131,139 @@ function ServeChart({ data, team, opponent, reading }) {
   )
 }
 
+// One set as a strip: a column per rally, the point on the lane of the team that won it (own above),
+// a line joining the points in order. Square = break point (won while serving), circle = cambio palla.
+const COL = 14, ROT_OWN = 12, LANE_OWN = 44, LANE_OTHER = 80, ROT_OTHER = 114, HEIGHT = 122
+// columns: the longest set of the match, so every set has the same scale (a short set does not stretch)
+function SequenceStrip({ seq, team, opponent, columns }) {
+  const n = seq.rallies.length
+  const width = Math.max(n, columns) * COL + 8
+  const x = i => 4 + i * COL + COL / 2
+  const y = winner => (winner === 'own' ? LANE_OWN : LANE_OTHER)
+  const path = seq.rallies.map((r, i) => `${i ? 'L' : 'M'}${x(i)},${y(r.winner)}`).join(' ')
+  const label = `Set ${seq.set}, ${seq.score.own}–${seq.score.other}: punti in break ${team} ${seq.breaks.own}, ${opponent} ${seq.breaks.other}; serie più lunga ${seq.longest.own} e ${seq.longest.other}.`
+  return (
+    <div className="vs-tc-seq">
+      <div className="vs-tc-seq-head">
+        <b>Set {seq.set}</b> <span className="tabular-nums">{seq.score.own}–{seq.score.other}</span>
+        <span className="vs-tc-count">batte per primo {seq.servesFirst === 'own' ? team : opponent}</span>
+        <span className="vs-tc-seq-lanes">sopra {team}, sotto {opponent}</span>
+      </div>
+      <div className="vs-tc-seq-body">
+        <div className="vs-tc-seq-names" aria-hidden="true">
+          <span style={{ top: `${(LANE_OWN / HEIGHT) * 100}%` }}>{team}</span>
+          <span style={{ top: `${(LANE_OTHER / HEIGHT) * 100}%` }}>{opponent}</span>
+          {seq.rotationsKnown.own && <span className="rot" style={{ top: `${(ROT_OWN / HEIGHT) * 100}%` }}>rotazione</span>}
+          {seq.rotationsKnown.other && <span className="rot" style={{ top: `${(ROT_OTHER / HEIGHT) * 100}%` }}>rotazione</span>}
+        </div>
+        <div className="vs-tc-seq-scroll">
+          <svg viewBox={`0 0 ${width} ${HEIGHT}`} style={{ minWidth: `${Math.max(n, columns) * 11}px` }} role="img" aria-label={label}>
+            <line x1="0" x2={width} y1={LANE_OWN} y2={LANE_OWN} className="lane" />
+            <line x1="0" x2={width} y1={LANE_OTHER} y2={LANE_OTHER} className="lane" />
+            {seq.segments.map(g => {
+              const x1 = x(g.start) - COL / 2 + 1.5, x2 = x(g.end) + COL / 2 - 1.5, mid = (x(g.start) + x(g.end)) / 2
+              const phase = team => (g.server === team ? 'bp' : 'cp')
+              return (
+                <g key={`g${g.start}`} className="seg">
+                  {seq.rotationsKnown.own && <>
+                    <line x1={x1} x2={x2} y1={ROT_OWN + 5} y2={ROT_OWN + 5} className={`segline ${phase('own')}`} />
+                    <text x={mid} y={ROT_OWN + 2} className={`rot ${phase('own')}`}>{g.P.own ? `P${g.P.own}` : '?'}</text>
+                  </>}
+                  {seq.rotationsKnown.other && <>
+                    <line x1={x1} x2={x2} y1={ROT_OTHER - 9} y2={ROT_OTHER - 9} className={`segline ${phase('other')}`} />
+                    <text x={mid} y={ROT_OTHER + 2} className={`rot ${phase('other')}`}>{g.P.other ? `P${g.P.other}` : '?'}</text>
+                  </>}
+                </g>
+              )
+            })}
+            <path d={path} className="trace" />
+            {seq.rallies.map((r, i) => {
+              const cx = x(i), cy = y(r.winner)
+              return (
+                <g key={i}>
+                  {r.brk
+                    ? <rect x={cx - 4.5} y={cy - 4.5} width="9" height="9" rx="1.5" className="bp" />
+                    : <circle cx={cx} cy={cy} r="4.5" className="cp" />}
+                  {seq.scoreAt[i] && <text x={cx} y={r.winner === 'own' ? cy - 10 : cy + 17} className="mark">{r.score.own}-{r.score.other}</text>}
+                  <title>{`${r.score.own}–${r.score.other}: punto ${r.winner === 'own' ? team : opponent} ${r.brk ? 'in break (al servizio)' : 'in cambio palla'}`}</title>
+                </g>
+              )
+            })}
+          </svg>
+        </div>
+        <div className="vs-tc-seq-totals">
+          <span style={{ top: `${(LANE_OWN / HEIGHT) * 100}%` }} title={`Punti in break di ${team}`}><b>{seq.breaks.own}</b> BP</span>
+          <span style={{ top: `${(LANE_OTHER / HEIGHT) * 100}%` }} title={`Punti in break di ${opponent}: per ${team} sono punti subiti in cambio palla`}><b>{seq.breaks.other}</b> BP</span>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// Balance per rotation, butterfly: own team on the left, opponent on the right. In each half the bar grows
+// outward when the balance is positive and toward the center when negative; best and worst outlined.
+function BalanceHalf({ row, max, flag, side }) {
+  const width = `${(Math.abs(row.balance) / (max || 1)) * 100}%`
+  const bar = <i className={`${row.balance >= 0 ? 'pos' : 'neg'}${flag ? ` ${flag}` : ''}`} style={{ width }} />
+  const value = <span className={flag || undefined}>{row.rallies ? (row.balance > 0 ? `+${row.balance}` : row.balance < 0 ? `−${-row.balance}` : '0') : '—'}</span>
+  const outer = <div className="vs-tc-bal-cell outer">{row.balance > 0 && <>{side === 'left' ? <>{value}{bar}</> : <>{bar}{value}</>}</>}</div>
+  const inner = <div className="vs-tc-bal-cell inner">{row.balance <= 0 && row.rallies > 0 && <>{side === 'left' ? <>{row.balance < 0 && bar}{value}</> : <>{value}{row.balance < 0 && bar}</>}</>}</div>
+  return <div className={`vs-tc-bal-half ${side}`}>{side === 'left' ? <>{outer}{inner}</> : <>{inner}{outer}</>}</div>
+}
+
+function RotationBalance({ data, team, opponent, printing = false }) {
+  const [set, setSet] = useState('all')
+  const own = rotationBalance(data.sets, 'own', set), other = rotationBalance(data.sets, 'other', set)
+  if (!own.known && !other.known) return null
+  const max = Math.max(1, ...own.rows.map(r => Math.abs(r.balance)), ...other.rows.map(r => Math.abs(r.balance)))
+  const flag = (d, P) => (d.best === P ? 'best' : d.worst === P ? 'worst' : null)
+  return (
+    <div className="vs-tc-bal">
+      <h4>Rotazioni migliori e peggiori: punti vinti − persi in ogni P</h4>
+      {!printing && <div className="vs-flow-tabs vs-tc-bal-sets" role="group" aria-label="Set">
+        {[['all', 'Tutta la gara'], ...data.sequence.map(s => [String(s.set), `Set ${s.set}`])].map(([key, label]) => (
+          <button key={key} type="button" aria-pressed={set === key} className={`vs-flow-tab${set === key ? ' active' : ''}`} onClick={() => setSet(key)}>{label}</button>
+        ))}
+      </div>}
+      {printing && <p className="vs-court-note">Tutta la gara</p>}
+      <Names team={team} opponent={opponent} />
+      {own.rows.map((o, i) => {
+        const t = other.rows[i]
+        return (
+          <div key={o.P} className="vs-tc-bal-row" title={`P${o.P}: ${team} ${o.won} vinti e ${o.lost} persi; ${opponent} ${t.won} vinti e ${t.lost} persi`}>
+            <BalanceHalf row={o} max={max} flag={flag(own, o.P)} side="left" />
+            <div className="vs-tc-bf-label">P{o.P}</div>
+            <BalanceHalf row={t} max={max} flag={flag(other, t.P)} side="right" />
+          </div>
+        )
+      })}
+      <div className="vs-tc-legend vs-tc-bal-legend">
+        <span><i className="best-box" />più redditizia</span><span><i className="worst-box" />più in difficoltà</span>
+        <span>verso l’esterno saldo positivo, verso il centro negativo; ogni squadra nella propria P</span>
+      </div>
+      <Reading sentences={balanceReading(data.sets, set, { team, opponent })} />
+    </div>
+  )
+}
+
+function SequenceChart({ data, team, opponent, reading, printing }) {
+  return (
+    <>
+      <div className="vs-tc-legend">
+        <span><i className="bp" />Punto in break (della squadra al servizio)</span>
+        <span><i className="cp round" />Punto in cambio palla</span>
+        <span>Punteggio scritto alla fine di ogni serie di 2 o più punti. Sopra la P di {team}, sotto quella di {opponent}, per ogni turno di battuta: in blu chi batte (BP), in arancione chi riceve (CP)</span>
+        <span>La linea segue i punti in ordine: quando cambia riga il punto passa all’altra squadra</span>
+      </div>
+      {data.sequence.map(seq => <SequenceStrip key={seq.set} seq={seq} team={team} opponent={opponent}
+        columns={Math.max(...data.sequence.map(item => item.rallies.length))} />)}
+      <p className="vs-court-note">A destra, i punti in break di ciascuna squadra nel set: quelli dell’avversaria sono i punti che {team} ha subito in cambio palla.</p>
+      <Reading sentences={reading.sequence} />
+      <RotationBalance data={data} team={team} opponent={opponent} printing={printing} />
+    </>
+  )
+}
+
 export default function TeamComparison({ match, printing = false, printToggle = () => null }) {
   const [tab, setTab] = useState('sets')
   const sets = useMemo(() => matchStates(match), [match])
@@ -140,7 +273,7 @@ export default function TeamComparison({ match, printing = false, printToggle = 
   const reading = useMemo(() => comparisonReading(data, { team, opponent }), [data, team, opponent])
   if (!data.rallies) return null
   const props = { data, team, opponent, reading }
-  const charts = { sets: <SetsChart {...props} />, rotations: <RotationsChart {...props} />, serve: <ServeChart {...props} /> }
+  const charts = { sets: <SetsChart {...props} />, rotations: <RotationsChart {...props} />, serve: <ServeChart {...props} />, sequence: <SequenceChart {...props} printing={printing} /> }
 
   return (
     <section className="vs-card vs-tc">

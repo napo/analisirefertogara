@@ -78,8 +78,76 @@ export function teamComparison(sets) {
     rotations,
     rotationsKnown: states.some(s => knownP(s.teams.own.P)) && states.some(s => knownP(s.teams.other.P)),
     duel: best ? { P: best.P, rows: serveDuel(states, best.P) } : null,
+    sequence: pointSequence(sets),
+    sets,
   }
 }
+
+// "Sequenza dei punti": every rally of a set in order, on the lane of the team that won it. A point won by
+// the serving team is a break point (BP); a point won by the receiving team is a cambio palla (CP). The
+// break points of one team are the points the other one concedes in cambio palla.
+export function pointSequence(sets) {
+  return sets.filter(set => set.states.length).map(set => {
+    const rallies = set.states.map(s => ({ winner: s.winner, server: s.servingTeam, brk: s.winner === s.servingTeam, score: s.score, P: { own: knownP(s.teams?.own?.P) ? s.teams.own.P : null, other: knownP(s.teams?.other?.P) ? s.teams.other.P : null } }))
+    const count = (team, brk) => rallies.filter(r => r.winner === team && r.brk === brk).length
+    const last = set.states.at(-1).score
+    // where the progressive score is written: at the end of a series (2+ points in a row) and at the end of the set
+    const scoreAt = rallies.map((r, i) => {
+      const ends = i === rallies.length - 1 || rallies[i + 1].winner !== r.winner
+      return ends && (i === rallies.length - 1 || (i > 0 && rallies[i - 1].winner === r.winner))
+    })
+    // serving turns: rallies with the same server (until a cambio palla) and the same P of both teams
+    // (a substitution or a double change can move the setter inside a turn)
+    const segments = []
+    rallies.forEach((r, i) => {
+      const last = segments.at(-1)
+      if (last && last.server === r.server && last.P.own === r.P.own && last.P.other === r.P.other) last.end = i
+      else segments.push({ start: i, end: i, server: r.server, P: r.P })
+    })
+    return {
+      scoreAt,
+      segments,
+      rotationsKnown: { own: rallies.some(r => r.P.own !== null), other: rallies.some(r => r.P.other !== null) },
+      set: set.set,
+      servesFirst: set.servesFirst || set.states[0].servingTeam,
+      score: { own: last.own, other: last.other },
+      rallies,
+      breaks: { own: count('own', true), other: count('other', true) },
+      sideOuts: { own: count('own', false), other: count('other', false) },
+      longest: { own: longestRun([set], 'own'), other: longestRun([set], 'other') },
+    }
+  })
+}
+
+// Balance of every rotation of a team: rallies won minus rallies lost while that team was in that P (both
+// phases). set: 'all' or a set number. Best and worst only among rotations with enough rallies.
+export function rotationBalance(sets, team, set = 'all') {
+  const states = sets.filter(s => set === 'all' || s.set === Number(set)).flatMap(s => s.states)
+  const rows = [1, 2, 3, 4, 5, 6].map(P => {
+    const list = states.filter(s => s.teams?.[team]?.P === P && s.teams[team].reliable !== false)
+    const won = list.filter(s => s.winner === team).length
+    return { P, rallies: list.length, won, lost: list.length - won, balance: 2 * won - list.length }
+  })
+  const eligible = rows.filter(r => r.rallies >= COMPARISON_MIN_RALLIES)
+  const best = eligible.length ? eligible.reduce((a, b) => (b.balance > a.balance ? b : a)) : null
+  const worst = eligible.length > 1 ? eligible.reduce((a, b) => (b.balance < a.balance ? b : a)) : null
+  return { rows, best: best?.P ?? null, worst: worst && worst.P !== best?.P ? worst.P : null, known: rows.some(r => r.rallies) }
+}
+
+export function balanceReading(sets, set, { team, opponent }) {
+  const own = rotationBalance(sets, 'own', set), other = rotationBalance(sets, 'other', set)
+  const where = set === 'all' ? 'Nella gara' : `Nel ${ordinal(Number(set))} set`
+  const out = []
+  const text = (data, name) => {
+    const best = data.rows.find(r => r.P === data.best), worst = data.rows.find(r => r.P === data.worst)
+    if (!best) return null
+    return `${name}: la migliore è P${best.P} (${signedNumber(best.balance)})${worst ? `, la peggiore P${worst.P} (${signedNumber(worst.balance)})` : ''}`
+  }
+  const a = text(own, team), b = text(other, opponent)
+  if (a || b) out.push(`${where}, ${[a, b].filter(Boolean).join('; ')}.`)
+  return out
+}
+const signedNumber = n => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0')
 
 const pct = value => (value == null ? '—' : `${value}%`)
 const ordinal = n => `${n}°`
@@ -105,5 +173,13 @@ export function comparisonReading(data, { team, opponent }) {
   const serve = [`Al servizio ${team} ha fatto punto nel ${pct(data.total.own.breakPct)} dei casi, ${opponent} nel ${pct(data.total.other.breakPct)}.`]
   const top = data.duel?.rows.filter(r => r.served >= 3).sort((a, b) => b.won / b.served - a.won / a.served)[0]
   if (top) serve.push(`In P${data.duel.P}, contro la loro P${top.P}, ${top.won} punti su ${top.served} battute.`)
-  return { sets, rotations, serve }
+  const sequence = []
+  const seq = data.sequence || []
+  const moreBreaks = seq.filter(s => s.breaks.other > s.breaks.own)
+  if (seq.length) sequence.push(`Punti in break: ${team} ${seq.reduce((n, s) => n + s.breaks.own, 0)}, ${opponent} ${seq.reduce((n, s) => n + s.breaks.other, 0)}.`)
+  if (moreBreaks.length) sequence.push(`${opponent} ha fatto più break nel ${list(moreBreaks.map(s => ordinal(s.set)))} set.`)
+  const runs = seq.map(s => ({ set: s.set, team: s.longest.own >= s.longest.other ? team : opponent, n: Math.max(s.longest.own, s.longest.other) }))
+  const longestSeries = runs.sort((a, b) => b.n - a.n)[0]
+  if (longestSeries) sequence.push(`La serie più lunga è di ${longestSeries.n} punti di fila, di ${longestSeries.team} nel ${ordinal(longestSeries.set)} set.`)
+  return { sets, rotations, serve, sequence }
 }

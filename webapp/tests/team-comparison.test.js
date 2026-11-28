@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { parseItems } from '../src/pdf-parser.js'
 import { matchStates } from '../src/rally-state.js'
-import { closingPoints, comparisonReading, longestRun, phaseTally, teamComparison } from '../src/team-comparison.js'
+import { balanceReading, closingPoints, comparisonReading, longestRun, phaseTally, rotationBalance, teamComparison } from '../src/team-comparison.js'
 import { PRINT_SECTIONS } from '../src/print-sections.js'
 
 const match = () => {
@@ -50,6 +50,48 @@ test('teamComparison on a real five-set scoresheet', () => {
   assert.ok(reading.sets[0].startsWith('Set vinti (1°, 2° e 5°)'))
   assert.ok(reading.rotations[0].includes('P2'))
   assert.ok(reading.serve.length >= 1)
+})
+
+test('pointSequence: one entry per rally, breaks of a team = points the other concedes in cambio palla', () => {
+  const data = teamComparison(matchStates(match()))
+  const seq = data.sequence
+  assert.equal(seq.length, 5)
+  assert.equal(seq[0].rallies.length, 44)
+  assert.equal(seq[0].servesFirst, 'own')
+  for (const s of seq) {
+    assert.equal(s.rallies.filter(r => r.winner === 'own').length, s.score.own)
+    assert.equal(s.breaks.own + s.sideOuts.own, s.score.own)
+    assert.equal(s.breaks.own, data.perSet.find(p => p.set === s.set).own.breaks)
+  }
+  assert.equal(seq.reduce((n, s) => n + s.breaks.other, 0), data.total.other.breaks)
+  // serving turns cover every rally once; inside a turn the server does not change
+  for (const s of seq) {
+    assert.equal(s.segments[0].start, 0)
+    assert.equal(s.segments.at(-1).end, s.rallies.length - 1)
+    s.segments.forEach((g, i) => {
+      if (i) assert.equal(g.start, s.segments[i - 1].end + 1)
+      for (let k = g.start; k <= g.end; k++) assert.equal(s.rallies[k].server, g.server)
+    })
+  }
+  assert.ok(seq.every(s => s.rotationsKnown.own && s.rotationsKnown.other))
+  const reading = comparisonReading(data, { team: 'Casa', opponent: 'Ospiti' })
+  assert.ok(reading.sequence[0].startsWith('Punti in break: Casa 50, Ospiti 44'))
+  assert.ok(reading.sequence.at(-1).includes('8 punti di fila, di Ospiti'))
+})
+
+test('rotationBalance: won − lost per P, best and worst, per set', () => {
+  const sets = matchStates(match())
+  const all = rotationBalance(sets, 'own')
+  for (const r of all.rows) assert.equal(r.balance, r.won - r.lost)
+  // every rally with a known P counts once
+  const states = sets.flatMap(s => s.states).filter(s => s.teams.own.P && s.teams.own.reliable !== false)
+  assert.equal(all.rows.reduce((n, r) => n + r.rallies, 0), states.length)
+  const eligible = all.rows.filter(r => r.rallies >= 4)
+  assert.equal(all.rows.find(r => r.P === all.best).balance, Math.max(...eligible.map(r => r.balance)))
+  assert.equal(all.rows.find(r => r.P === all.worst).balance, Math.min(...eligible.map(r => r.balance)))
+  const perSet = [1, 2, 3, 4, 5].map(n => rotationBalance(sets, 'own', n))
+  for (let P = 1; P <= 6; P++) assert.equal(perSet.reduce((n, d) => n + d.rows[P - 1].balance, 0), all.rows[P - 1].balance)
+  assert.ok(balanceReading(sets, '2', { team: 'Casa', opponent: 'Ospiti' })[0].startsWith('Nel 2° set, Casa: la migliore è P'))
 })
 
 test('without setters the rotations are not shown but the rest is', () => {

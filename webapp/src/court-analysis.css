@@ -193,3 +193,68 @@ button.vs-rc-cell:focus-visible, button.vs-rc-cell[aria-pressed="true"] { outlin
   .vs-tc-tile-value { font-size: 1.05rem; }
   .vs-tc-duo { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* "Sequenza dei punti" (TeamComparison.jsx): one strip per set, own team on the upper lane */
+.vs-tc-legend i.round { border-radius: 50%; }
+.vs-tc-seq { border-top: 1px solid var(--vs-border); padding: .5rem 0 .4rem; break-inside: avoid; }
+.vs-tc-seq-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem .7rem; font-size: .85rem; color: var(--vs-heading); margin-bottom: .2rem; }
+.vs-tc-seq-body { display: grid; grid-template-columns: minmax(4.5rem, 9rem) minmax(0, 1fr) auto; align-items: stretch; gap: .5rem; }
+.vs-tc-seq-names, .vs-tc-seq-totals { position: relative; font-size: .78rem; line-height: 1.15; min-width: 3.2rem; }
+.vs-tc-seq-names span, .vs-tc-seq-totals span { position: absolute; left: 0; right: 0; transform: translateY(-50%); }
+.vs-tc-seq-names span { font-weight: 700; color: var(--vs-heading); overflow-wrap: anywhere; }
+.vs-tc-seq-totals { text-align: right; color: var(--vs-muted); white-space: nowrap; }
+.vs-tc-seq-totals b { color: var(--vs-heading); font-size: .9rem; }
+.vs-tc-seq-scroll { overflow-x: auto; min-width: 0; }
+.vs-tc-seq svg { display: block; width: 100%; height: auto; }
+.vs-tc-seq .lane { stroke: var(--vs-border); stroke-width: 1; }
+.vs-tc-seq .trace { fill: none; stroke: var(--vs-muted); stroke-width: 1.5; stroke-linejoin: round; opacity: .7; }
+.vs-tc-seq .bp { fill: var(--vs-bp); }
+.vs-tc-seq .cp { fill: var(--vs-cp); }
+.vs-tc-seq .mark { font-size: 9px; font-weight: 700; text-anchor: middle; fill: var(--vs-heading); font-family: inherit; font-variant-numeric: tabular-nums; }
+.vs-tc-seq .lane.dashed { stroke-dasharray: 2 3; }
+.vs-tc-seq .rot { font-size: 8.5px; font-weight: 700; text-anchor: middle; font-family: inherit; }
+.vs-tc-seq .rot.bp { fill: var(--vs-bp-text); }
+.vs-tc-seq .rot.cp { fill: var(--vs-cp-text); }
+.vs-tc-seq .segline { stroke-width: 1.5; stroke-linecap: round; opacity: .55; }
+.vs-tc-seq .segline.bp { stroke: var(--vs-bp); }
+.vs-tc-seq .segline.cp { stroke: var(--vs-cp); }
+.vs-tc-seq-names .rot { font-weight: 500; color: var(--vs-muted); font-size: .7rem; }
+.vs-tc-seq-lanes { display: none; font-size: .78rem; color: var(--vs-muted); flex-basis: 100%; }
+@media (max-width: 640px) {
+  .vs-tc-seq-body { grid-template-columns: minmax(0, 1fr) auto; }
+  .vs-tc-seq-names { display: none; }
+  .vs-tc-seq-lanes { display: block; }
+  .vs-tc-seq + .vs-tc-seq .vs-tc-seq-lanes { display: none; }
+}
+
+/* Rotation balance under the sequence (TeamComparison.jsx) */
+.vs-tc-bal { margin-top: 1.4rem; padding-top: 1rem; border-top: 2px solid var(--vs-border); break-inside: avoid; }
+.vs-tc-bal-sets { margin: .2rem 0 .7rem; }
+.vs-tc-bal-row { display: grid; grid-template-columns: minmax(0, 1fr) 2.6rem minmax(0, 1fr); align-items: center; min-height: 1.6rem; border-top: 1px solid var(--vs-border); }
+.vs-tc-bal-half { display: grid; grid-template-columns: 1fr 1fr; align-items: center; height: 100%; }
+.vs-tc-bal-half.left { border-right: 1px dashed var(--vs-border-hover); }
+.vs-tc-bal-half.right { border-left: 1px dashed var(--vs-border-hover); }
+.vs-tc-bal-cell { display: flex; align-items: center; gap: .35rem; min-width: 0; height: 100%; }
+.vs-tc-bal-half.left .outer { justify-content: flex-end; border-right: 1px solid var(--vs-muted); }
+.vs-tc-bal-half.left .inner { justify-content: flex-start; }
+.vs-tc-bal-half.right .inner { justify-content: flex-end; }
+.vs-tc-bal-half.right .outer { justify-content: flex-start; border-left: 1px solid var(--vs-muted); }
+.vs-tc-bal-cell i { display: block; height: .8rem; border-radius: 3px; flex: none; max-width: calc(100% - 2.2rem); }
+.vs-tc-bal-cell i.pos { background: var(--vs-positive); }
+.vs-tc-bal-cell i.neg { background: var(--vs-negative); }
+.vs-tc-bal-cell i.best { outline: 2px solid var(--vs-best); outline-offset: 2px; }
+.vs-tc-bal-cell i.worst { outline: 2px dashed var(--vs-worst); outline-offset: 2px; }
+.vs-tc-bal-cell span { font-size: .78rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--vs-heading); min-width: 1.8rem; }
+.vs-tc-bal-half.left .outer span { text-align: right; }
+.vs-tc-bal-cell span.best { color: var(--vs-best); }
+.vs-tc-bal-cell span.worst { color: var(--vs-worst); }
+.vs-tc-bal-legend { margin-top: .5rem; }
+.vs-tc-bal-legend i.best-box { background: none; outline: 2px solid var(--vs-best); }
+.vs-tc-bal-legend i.worst-box { background: none; outline: 2px dashed var(--vs-worst); }
+@media (max-width: 640px) {
+  .vs-tc-bal-row { grid-template-columns: minmax(0, 1fr) 1.8rem minmax(0, 1fr); }
+  .vs-tc-bal-cell { gap: .2rem; }
+  .vs-tc-bal-cell span { font-size: .7rem; min-width: 1.3rem; }
+  .vs-tc-bal-cell i { max-width: calc(100% - 1.5rem); height: .7rem; }
+  .vs-tc-bal-cell i.best, .vs-tc-bal-cell i.worst { outline-offset: 1px; }
+}
