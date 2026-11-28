@@ -2404,3 +2404,14 @@
   :root[data-textsize="large"] .vs-nav-item.active { background: var(--vs-surface-2); }
   :root[data-textsize="large"] .vs-nav-item.active::after { top: 0.5rem; bottom: 0.5rem; left: 0; right: auto; width: 4px; height: auto; border-radius: 0 3px 3px 0; }
 }
+
+/* Tabs of the "Analisi referto" page (AnalysisTabs.jsx); kept in view at the top while reading a section */
+.vs-analysis-tabs {
+  position: sticky; top: var(--vs-navbar-height, 4.4rem); z-index: 20;
+  margin: 0 0 1.1rem; padding: 0.5rem 0; gap: 0.4rem;
+  background: var(--vs-bg-translucent); backdrop-filter: blur(10px);
+  scroll-margin-top: var(--vs-navbar-height, 4.4rem);
+}
+.vs-analysis-tabs .vs-flow-tab { font-size: 0.9rem; padding: 0.45rem 0.95rem; min-height: 2.5rem; }
+.vs-analysis-tabs .vs-flow-tab:focus-visible { outline: 3px solid var(--vs-focus); outline-offset: 2px; }
+@media (max-width: 900px) { .vs-analysis-tabs { position: static; } }

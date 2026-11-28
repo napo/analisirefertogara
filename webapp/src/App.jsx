@@ -9,6 +9,7 @@ import { MatchStoreProvider, useMatchStore } from './store'
 import CourtAnalysis from './CourtAnalysis.jsx'
 import TeamComparison from './TeamComparison.jsx'
 import InfoTabs from './InfoTabs.jsx'
+import AnalysisTabs from './AnalysisTabs.jsx'
 import PrintToggle from './PrintToggle.jsx'
 import ScrollableTable from './ScrollableTable.jsx'
 import UpdateNotice, { UpdateSettings } from './UpdateNotice.jsx'
@@ -210,6 +211,15 @@ function MainApp() {
       window.removeEventListener('resize', onResize)
     }
   }, [navOpen])
+
+  // Height of the top bar, for the blocks that stick under it (tabs of the analysis)
+  useEffect(() => {
+    const bar = document.querySelector('.vs-navbar')
+    if (!bar || typeof ResizeObserver === 'undefined') return undefined
+    const observer = new ResizeObserver(() => document.documentElement.style.setProperty('--vs-navbar-height', `${bar.offsetHeight}px`))
+    observer.observe(bar)
+    return () => observer.disconnect()
+  }, [])
 
   const fileInputRef = useRef(null)
   const backupInputRef = useRef(null)
@@ -433,6 +443,8 @@ function MainApp() {
 
   // ECharts default styling for Referto Volley: palette, theme and font of the Accessibilità settings
   const baseChart = useMemo(() => ({
+    // no animation while the PDF is captured: charts of another tab are drawn only then
+    animation: !exportingPdf,
     color: colors.CHART_SERIES,
     aria: { enabled: true },
     textStyle: { fontFamily },
@@ -460,7 +472,7 @@ function MainApp() {
       axisLine: { lineStyle: { color: colors.CHART.axis } },
       axisLabel: { color: colors.CHART.heading, fontFamily },
     },
-  }), [colors, fontFamily])
+  }), [colors, fontFamily, exportingPdf])
 
   // Rotation Chart Option
   const rotationOption = useMemo(() => {
@@ -494,6 +506,17 @@ function MainApp() {
     () => isFemaleTeamOrMatch(visibleMatches, activeTeam),
     [visibleMatches, activeTeam],
   )
+  // Tabs of the analysis page: the match-only sections appear for a single match
+  const [analysisTab, setAnalysisTab] = useState('summary')
+  const analysisTabs = [
+    ['summary', 'Riepilogo'],
+    ['rotations', 'Rotazioni'],
+    ...(isSingleMatch ? [['teams', 'Le due squadre'], ['flow', 'Andamento della gara']] : []),
+    ['athletes', isFemaleAnalysis ? 'Atlete e formazioni' : 'Atleti e formazioni'],
+  ]
+  const currentAnalysisTab = analysisTabs.some(([id]) => id === analysisTab) ? analysisTab : 'summary'
+  // the PDF report always has every section (each with its own "Includi nel PDF")
+  const inTab = id => exportingPdf || currentAnalysisTab === id
   const totalDurationMinutes = useMemo(() => {
     if (!isSingleMatch || !visibleMatches[0]) return null
     return matchDuration(visibleMatches[0])
@@ -1319,6 +1342,10 @@ function MainApp() {
                   </div>
                 )}
 
+                {/* Sections of the analysis as tabs (one at a time on screen; all of them in the PDF) */}
+                {!exportingPdf && <AnalysisTabs tabs={analysisTabs} active={currentAnalysisTab} onChange={setAnalysisTab} />}
+
+                {inTab('summary') && <>
                 {/* Metric Cards */}
                 <GlossaryDetails />
 
@@ -1413,8 +1440,10 @@ function MainApp() {
                   />
                 </div>}
 
+                </>}
+
                 {/* Rotations Table */}
-                {inReport('rotations') && <><div className="vs-card">
+                {inTab('rotations') && inReport('rotations') && <><div className="vs-card">
                   <div className="vs-card-header">
                     <div>
                       <h2 className="vs-card-title">Le sei rotazioni a confronto</h2>
@@ -1483,17 +1512,28 @@ function MainApp() {
                 <p className="vs-flow-footnote">TT conta i tratti continui di turno con la stessa P effettiva; un cambio di P divide il turno. I turni senza rally osservati non sono conteggiati.</p>
                 {aggregatedAnalysis.excludedRallies > 0 && <p className="vs-flow-notice">{aggregatedAnalysis.excludedRallies} rally esclusi dal rendimento per rotazione perché la P non è determinata.</p>}
                 </>}
+                {inTab('rotations') && visibleMatches.length === 1 && (
+                  <CourtAnalysis
+                    key={`${visibleMatches[0].id}-rotations`}
+                    part="rotations"
+                    match={visibleMatches[0]}
+                    onUpdate={updateMatch}
+                    printing={exportingPdf}
+                    includeInPdf={includeInPdf}
+                    printToggle={printToggle}
+                  />
+                )}
                 {/* Confronto tra le squadre: only for a single match */}
-                {isSingleMatch && visibleMatches[0] && inReport('teams') && (
+                {inTab('teams') && isSingleMatch && visibleMatches[0] && inReport('teams') && (
                   <TeamComparison key={visibleMatches[0].id} match={visibleMatches[0]} printing={exportingPdf} printToggle={printToggle} />
                 )}
                 {/* Andamento della gara: only for a single match, right after the rotation table */}
-                {isSingleMatch && visibleMatches[0] && !exportingPdf && <div className="vs-print-toggle-row">{printToggle('flow')}</div>}
-                {isSingleMatch && visibleMatches[0] && inReport('flow') && (
+                {inTab('flow') && isSingleMatch && visibleMatches[0] && !exportingPdf && <div className="vs-print-toggle-row">{printToggle('flow')}</div>}
+                {inTab('flow') && isSingleMatch && visibleMatches[0] && inReport('flow') && (
                   <MatchFlow match={visibleMatches[0]} female={isFemaleAnalysis} printing={exportingPdf} />
                 )}
 
-                {inReport('athletes') && <div className="vs-card">
+                {inTab('athletes') && inReport('athletes') && <div className="vs-card">
                   <div className="vs-card-header">
                     <div>
                       <h2 className="vs-card-title">{isFemaleAnalysis ? 'Atlete entrate' : 'Atleti entrati'}</h2>
@@ -1505,9 +1545,10 @@ function MainApp() {
                   </div>
                   <AthletesTable matches={visibleMatches} female={isFemaleAnalysis} printing={exportingPdf} />
                 </div>}
-                {visibleMatches.length === 1 && (
+                {inTab('athletes') && visibleMatches.length === 1 && (
                   <CourtAnalysis
-                    key={visibleMatches[0].id}
+                    key={`${visibleMatches[0].id}-configurations`}
+                    part="configurations"
                     match={visibleMatches[0]}
                     onUpdate={updateMatch}
                     printing={exportingPdf}
