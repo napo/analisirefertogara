@@ -144,7 +144,8 @@ function SetterChoices({ match, ambiguities, saving, save, detailsRef, open }) {
   )
 }
 
-export default function CourtAnalysis({ match, onUpdate, printing = false, includeInPdf = () => true, printToggle = () => null }) {
+// part: 'rotations' (setter choices and the comparison of the rotations), 'configurations', or both
+export default function CourtAnalysis({ match, onUpdate, printing = false, includeInPdf = () => true, printToggle = () => null, part = 'all' }) {
   const sets = useMemo(() => matchStates(match), [match])
   const states = useMemo(() => sets.flatMap(set => set.states), [sets])
   const ambiguities = useMemo(() => sets.flatMap(set => set.ambiguities), [sets])
@@ -169,11 +170,11 @@ export default function CourtAnalysis({ match, onUpdate, printing = false, inclu
 
   return (
     <div className="vs-court-analysis">
-      {!printing && <SetterChoices match={match} ambiguities={ambiguities} saving={saving} save={save} detailsRef={choicesRef} open={verification.open} />}
+      {part !== 'configurations' && !printing && <SetterChoices match={match} ambiguities={ambiguities} saving={saving} save={save} detailsRef={choicesRef} open={verification.open} />}
 
-      <RotationComparison match={match} sets={sets} states={states} printing={printing} includeInPdf={includeInPdf} printToggle={printToggle} verification={verification} onVerify={clarify} />
+      {part !== 'configurations' && <RotationComparison match={match} sets={sets} states={states} printing={printing} includeInPdf={includeInPdf} printToggle={printToggle} verification={verification} onVerify={clarify} />}
 
-      {!(printing && !includeInPdf('configurations')) && <section className="vs-card">
+      {part !== 'rotations' && !(printing && !includeInPdf('configurations')) && <section className="vs-card">
         <div className="vs-court-title"><h2 className="vs-card-title">Configurazioni in campo</h2>{printToggle('configurations')}</div>
         <p className="vs-card-subtitle">
           Rally osservati per atleta al servizio, prima linea (posti 2, 3 e 4), seconda linea (posti 1, 6 e 5) e P. Vinti e persi sono della squadra mentre quella configurazione era in campo: non sono punti dei singoli atleti.
