@@ -226,3 +226,28 @@ button.vs-rc-cell:focus-visible, button.vs-rc-cell[aria-pressed="true"] { outlin
   .vs-tc-seq-lanes { display: block; }
   .vs-tc-seq + .vs-tc-seq .vs-tc-seq-lanes { display: none; }
 }
+
+/* Rotation balance under the sequence (TeamComparison.jsx) */
+.vs-tc-bal { margin-top: 1.4rem; padding-top: 1rem; border-top: 2px solid var(--vs-border); break-inside: avoid; }
+.vs-tc-bal-sets { margin: .2rem 0 .7rem; }
+.vs-tc-bal-row { display: grid; grid-template-columns: minmax(0, 1fr) 2.6rem minmax(0, 1fr); align-items: center; min-height: 1.6rem; border-top: 1px solid var(--vs-border); }
+.vs-tc-bal-half { display: grid; grid-template-columns: 1fr 1fr; align-items: center; height: 100%; }
+.vs-tc-bal-half.left { border-right: 1px dashed var(--vs-border-hover); }
+.vs-tc-bal-half.right { border-left: 1px dashed var(--vs-border-hover); }
+.vs-tc-bal-cell { display: flex; align-items: center; gap: .35rem; min-width: 0; height: 100%; }
+.vs-tc-bal-half.left .outer { justify-content: flex-end; border-right: 1px solid var(--vs-muted); }
+.vs-tc-bal-half.left .inner { justify-content: flex-start; }
+.vs-tc-bal-half.right .inner { justify-content: flex-end; }
+.vs-tc-bal-half.right .outer { justify-content: flex-start; border-left: 1px solid var(--vs-muted); }
+.vs-tc-bal-cell i { display: block; height: .8rem; border-radius: 3px; flex: none; max-width: calc(100% - 2.2rem); }
+.vs-tc-bal-cell i.pos { background: var(--vs-positive); }
+.vs-tc-bal-cell i.neg { background: var(--vs-negative); }
+.vs-tc-bal-cell i.best { outline: 2px solid var(--vs-best); outline-offset: 2px; }
+.vs-tc-bal-cell i.worst { outline: 2px dashed var(--vs-worst); outline-offset: 2px; }
+.vs-tc-bal-cell span { font-size: .78rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--vs-heading); min-width: 1.8rem; }
+.vs-tc-bal-half.left .outer span { text-align: right; }
+.vs-tc-bal-cell span.best { color: var(--vs-best); }
+.vs-tc-bal-cell span.worst { color: var(--vs-worst); }
+.vs-tc-bal-legend { margin-top: .5rem; }
+.vs-tc-bal-legend i.best-box { background: none; outline: 2px solid var(--vs-best); }
+.vs-tc-bal-legend i.worst-box { background: none; outline: 2px dashed var(--vs-worst); }

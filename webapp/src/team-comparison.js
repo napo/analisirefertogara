@@ -79,6 +79,7 @@ export function teamComparison(sets) {
     rotationsKnown: states.some(s => knownP(s.teams.own.P)) && states.some(s => knownP(s.teams.other.P)),
     duel: best ? { P: best.P, rows: serveDuel(states, best.P) } : null,
     sequence: pointSequence(sets),
+    sets,
   }
 }
 
@@ -117,6 +118,36 @@ export function pointSequence(sets) {
     }
   })
 }
+
+// Balance of every rotation of a team: rallies won minus rallies lost while that team was in that P (both
+// phases). set: 'all' or a set number. Best and worst only among rotations with enough rallies.
+export function rotationBalance(sets, team, set = 'all') {
+  const states = sets.filter(s => set === 'all' || s.set === Number(set)).flatMap(s => s.states)
+  const rows = [1, 2, 3, 4, 5, 6].map(P => {
+    const list = states.filter(s => s.teams?.[team]?.P === P && s.teams[team].reliable !== false)
+    const won = list.filter(s => s.winner === team).length
+    return { P, rallies: list.length, won, lost: list.length - won, balance: 2 * won - list.length }
+  })
+  const eligible = rows.filter(r => r.rallies >= COMPARISON_MIN_RALLIES)
+  const best = eligible.length ? eligible.reduce((a, b) => (b.balance > a.balance ? b : a)) : null
+  const worst = eligible.length > 1 ? eligible.reduce((a, b) => (b.balance < a.balance ? b : a)) : null
+  return { rows, best: best?.P ?? null, worst: worst && worst.P !== best?.P ? worst.P : null, known: rows.some(r => r.rallies) }
+}
+
+export function balanceReading(sets, set, { team, opponent }) {
+  const own = rotationBalance(sets, 'own', set), other = rotationBalance(sets, 'other', set)
+  const where = set === 'all' ? 'Nella gara' : `Nel ${ordinal(Number(set))} set`
+  const out = []
+  const text = (data, name) => {
+    const best = data.rows.find(r => r.P === data.best), worst = data.rows.find(r => r.P === data.worst)
+    if (!best) return null
+    return `${name}: la migliore è P${best.P} (${signedNumber(best.balance)})${worst ? `, la peggiore P${worst.P} (${signedNumber(worst.balance)})` : ''}`
+  }
+  const a = text(own, team), b = text(other, opponent)
+  if (a || b) out.push(`${where}, ${[a, b].filter(Boolean).join('; ')}.`)
+  return out
+}
+const signedNumber = n => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0')
 
 const pct = value => (value == null ? '—' : `${value}%`)
 const ordinal = n => `${n}°`

@@ -4,7 +4,7 @@
 // Counts from team-comparison.js; the analyzed team is on the left, the opponent on the right.
 import { useMemo, useState } from 'react'
 import { matchStates } from './rally-state.js'
-import { comparisonReading, teamComparison } from './team-comparison.js'
+import { balanceReading, comparisonReading, rotationBalance, teamComparison } from './team-comparison.js'
 import './court-analysis.css'
 
 const TABS = [['sets', 'Set per set'], ['rotations', 'Rotazioni a specchio'], ['serve', 'Servizio e ricezione'], ['sequence', 'Sequenza dei punti']]
@@ -200,6 +200,51 @@ function SequenceStrip({ seq, team, opponent, columns }) {
   )
 }
 
+// Balance per rotation, butterfly: own team on the left, opponent on the right. In each half the bar grows
+// outward when the balance is positive and toward the center when negative; best and worst outlined.
+function BalanceHalf({ row, max, flag, side }) {
+  const width = `${(Math.abs(row.balance) / (max || 1)) * 100}%`
+  const bar = <i className={`${row.balance >= 0 ? 'pos' : 'neg'}${flag ? ` ${flag}` : ''}`} style={{ width }} />
+  const value = <span className={flag || undefined}>{row.rallies ? (row.balance > 0 ? `+${row.balance}` : row.balance < 0 ? `−${-row.balance}` : '0') : '—'}</span>
+  const outer = <div className="vs-tc-bal-cell outer">{row.balance > 0 && <>{side === 'left' ? <>{value}{bar}</> : <>{bar}{value}</>}</>}</div>
+  const inner = <div className="vs-tc-bal-cell inner">{row.balance <= 0 && row.rallies > 0 && <>{side === 'left' ? <>{row.balance < 0 && bar}{value}</> : <>{value}{row.balance < 0 && bar}</>}</>}</div>
+  return <div className={`vs-tc-bal-half ${side}`}>{side === 'left' ? <>{outer}{inner}</> : <>{inner}{outer}</>}</div>
+}
+
+function RotationBalance({ data, team, opponent }) {
+  const [set, setSet] = useState('all')
+  const own = rotationBalance(data.sets, 'own', set), other = rotationBalance(data.sets, 'other', set)
+  if (!own.known && !other.known) return null
+  const max = Math.max(1, ...own.rows.map(r => Math.abs(r.balance)), ...other.rows.map(r => Math.abs(r.balance)))
+  const flag = (d, P) => (d.best === P ? 'best' : d.worst === P ? 'worst' : null)
+  return (
+    <div className="vs-tc-bal">
+      <h4>Rotazioni migliori e peggiori: punti vinti − persi in ogni P</h4>
+      <div className="vs-flow-tabs vs-tc-bal-sets" role="group" aria-label="Set">
+        {[['all', 'Tutta la gara'], ...data.sequence.map(s => [String(s.set), `Set ${s.set}`])].map(([key, label]) => (
+          <button key={key} type="button" aria-pressed={set === key} className={`vs-flow-tab${set === key ? ' active' : ''}`} onClick={() => setSet(key)}>{label}</button>
+        ))}
+      </div>
+      <Names team={team} opponent={opponent} />
+      {own.rows.map((o, i) => {
+        const t = other.rows[i]
+        return (
+          <div key={o.P} className="vs-tc-bal-row" title={`P${o.P}: ${team} ${o.won} vinti e ${o.lost} persi; ${opponent} ${t.won} vinti e ${t.lost} persi`}>
+            <BalanceHalf row={o} max={max} flag={flag(own, o.P)} side="left" />
+            <div className="vs-tc-bf-label">P{o.P}</div>
+            <BalanceHalf row={t} max={max} flag={flag(other, t.P)} side="right" />
+          </div>
+        )
+      })}
+      <div className="vs-tc-legend vs-tc-bal-legend">
+        <span><i className="best-box" />più redditizia</span><span><i className="worst-box" />più in difficoltà</span>
+        <span>verso l’esterno saldo positivo, verso il centro negativo; ogni squadra nella propria P</span>
+      </div>
+      <Reading sentences={balanceReading(data.sets, set, { team, opponent })} />
+    </div>
+  )
+}
+
 function SequenceChart({ data, team, opponent, reading }) {
   return (
     <>
@@ -213,6 +258,7 @@ function SequenceChart({ data, team, opponent, reading }) {
         columns={Math.max(...data.sequence.map(item => item.rallies.length))} />)}
       <p className="vs-court-note">A destra, i punti in break di ciascuna squadra nel set: quelli dell’avversaria sono i punti che {team} ha subito in cambio palla.</p>
       <Reading sentences={reading.sequence} />
+      <RotationBalance data={data} team={team} opponent={opponent} />
     </>
   )
 }
