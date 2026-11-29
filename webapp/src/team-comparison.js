@@ -160,9 +160,9 @@ export function comparisonReading(data, { team, opponent }) {
   const sets = []
   const better = s => s.own.sideOutPct > s.other.sideOutPct
   const wonBetter = won.filter(better)
-  if (won.length) sets.push(`Set vinti (${list(won.map(s => ordinal(s.set)))}): ${team} ha cambiato palla meglio in ${wonBetter.length} su ${won.length}.`)
+  if (won.length) sets.push(`Set vinti (${list(won.map(s => ordinal(s.set)))}): ${team} ha avuto un cambio palla migliore in ${wonBetter.length} su ${won.length}.`)
   const lostWorse = lost.filter(s => s.other.sideOutPct > s.own.sideOutPct)
-  if (lostWorse.length) sets.push(`Nei set persi ${list(lostWorse.map(s => `${ordinal(s.set)} (${pct(s.other.sideOutPct)})`))} ${opponent} ha cambiato palla meglio.`)
+  if (lostWorse.length) sets.push(`Nei set persi ${list(lostWorse.map(s => `${ordinal(s.set)} (${pct(s.other.sideOutPct)})`))} ${opponent} ha avuto un cambio palla migliore.`)
 
   const rotations = []
   const strongest = (team_) => data.rotations[team_].filter(r => r.served >= COMPARISON_MIN_RALLIES).sort((a, b) => b.breakPct - a.breakPct)

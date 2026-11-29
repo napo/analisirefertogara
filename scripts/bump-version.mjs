@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Bump the app version (X.Z -> X.Z+1, stored as semver X.Z.0) and sync it across all manifests.
 // Starts from the highest of package.json version and the latest vX.Z git tag.
-// Usage: node scripts/bump-version.mjs [--major]   (--major: X+1.0)
+// Usage: node scripts/bump-version.mjs [--major | --patch]   (--major: X+1.0; --patch: X.Z.P+1, small fixes)
 // Prints the new version (X.Z) and the list of changed files.
 import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -28,7 +28,10 @@ const rootPackage = JSON.parse(readFileSync(file('package.json'), 'utf8'))
 const current = (rootPackage.version || '0.1.0').split('.').map(Number)
 const tagged = latestTag()
 const [major, minor] = tagged && (tagged[0] > current[0] || (tagged[0] === current[0] && tagged[1] > current[1])) ? tagged : current
-const next = process.argv.includes('--major') ? `${major + 1}.0.0` : `${major}.${minor + 1}.0`
+const patch = current[0] === major && current[1] === minor ? current[2] || 0 : 0
+const next = process.argv.includes('--major') ? `${major + 1}.0.0`
+  : process.argv.includes('--patch') ? `${major}.${minor}.${patch + 1}`
+    : `${major}.${minor + 1}.0`
 
 const updateJson = (path, update) => {
   const data = JSON.parse(readFileSync(file(path), 'utf8'))
@@ -52,4 +55,5 @@ updateJson('package-lock.json', data => {
 updateText('src-tauri/Cargo.toml', /^version = ".*"$/m, `version = "${next}"`)
 updateText('src-tauri/Cargo.lock', /(name = "referto-volley"\nversion = )".*"/, `$1"${next}"`)
 
-console.log(next.split('.').slice(0, 2).join('.'))
+// printed as the app shows it: X.Z, or X.Z.P for a patch
+console.log(next.endsWith('.0') ? next.split('.').slice(0, 2).join('.') : next)

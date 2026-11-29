@@ -146,7 +146,7 @@ function SequenceStrip({ seq, team, opponent, columns }) {
     <div className="vs-tc-seq">
       <div className="vs-tc-seq-head">
         <b>Set {seq.set}</b> <span className="tabular-nums">{seq.score.own}–{seq.score.other}</span>
-        <span className="vs-tc-count">batte per primo {seq.servesFirst === 'own' ? team : opponent}</span>
+        <span className="vs-tc-count">squadra partita al servizio: {seq.servesFirst === 'own' ? team : opponent}</span>
         <span className="vs-tc-seq-lanes">sopra {team}, sotto {opponent}</span>
       </div>
       <div className="vs-tc-seq-body">

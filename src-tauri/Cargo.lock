@@ -3248,7 +3248,7 @@ dependencies = [
 
 [[package]]
 name = "referto-volley"
-version = "0.42.0"
+version = "0.42.1"
 dependencies = [
  "serde_json",
  "tauri",
