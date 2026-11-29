@@ -26,7 +26,7 @@ import MatchFlow from './MatchFlow'
 import AthletesTable from './AthletesTable'
 import { GlossaryDetails, GlossaryList, GlossaryPrintTable, InfoTip } from './GlossaryView'
 import { useA11y } from './a11y.jsx'
-import A11yPanel from './A11yPanel.jsx'
+import MainNav from './MainNav.jsx'
 import { APP_VERSION } from './version'
 import { AboutProject, DownloadSection, PrivacyCard, SyncInfoCard, SupportCard, TbtImportNotice } from './AboutProject.jsx'
 import ExternalLink from './ExternalLink.jsx'
@@ -138,9 +138,6 @@ const isFemaleTeamOrMatch = (matchOrList, activeTeam = '') => {
 }
 
 
-// Pages of the main menu
-const NAV_TABS = [['reports', 'Referti di gara'], ['analysis', 'Analisi referto'], ['history', 'Storico gare'], ['info', 'Informazioni'], ['faq', 'FAQ']]
-
 function MainApp() {
   const { colors, fontFamily, setPrintMode } = useA11y()
   const {
@@ -191,26 +188,6 @@ function MainApp() {
     savedMatch,
   } = useMatchStore()
 
-  // Menu of narrow screens (hamburger): closes with Escape, a click outside the bar or a wider window
-  const [navOpen, setNavOpen] = useState(false)
-  useEffect(() => {
-    if (!navOpen) return undefined
-    const onKey = event => { if (event.key === 'Escape') setNavOpen(false) }
-    const onClick = event => { if (!event.target.closest?.('.vs-navbar')) setNavOpen(false) }
-    // the menu button disappears on a wider window: the menu is shown in the bar again
-    const onResize = () => {
-      const toggle = document.querySelector('.vs-nav-toggle')
-      if (toggle && getComputedStyle(toggle).display === 'none') setNavOpen(false)
-    }
-    document.addEventListener('keydown', onKey)
-    document.addEventListener('click', onClick)
-    window.addEventListener('resize', onResize)
-    return () => {
-      document.removeEventListener('keydown', onKey)
-      document.removeEventListener('click', onClick)
-      window.removeEventListener('resize', onResize)
-    }
-  }, [navOpen])
 
   // Height of the top bar, for the blocks that stick under it (tabs of the analysis)
   useEffect(() => {
@@ -632,54 +609,7 @@ function MainApp() {
     <div>
       <a href="#contenuto" className="vs-skip-link">Vai al contenuto</a>
       {/* 1. TOP BAR CONTRACT */}
-      <header className="vs-navbar">
-        <div className="vs-navbar-inner">
-          {/* Zone 1: Single element wordmark with custom volleyball and scoresheet logo */}
-          <a href="/" className="vs-brand" onClick={(e) => { e.preventDefault(); setActiveTab('reports'); setNavOpen(false) }}>
-            <VolleyScoresheetLogo size={34} />
-            <span>Referto Volley</span>
-          </a>
-
-          {/* Zone 2: Navigation Links / Tabs (Strictly named). On narrow screens they fold into the menu
-              button (hamburger) and open as a list under the bar */}
-          <nav aria-label="Navigazione principale" className={`vs-nav${navOpen ? ' open' : ''}`}>
-            <ul className="vs-nav-tabs" id="vs-nav-menu">
-              {NAV_TABS.map(([id, label]) => (
-                <li key={id}>
-                  <button
-                    type="button"
-                    className={`vs-nav-item ${activeTab === id ? 'active' : ''}`}
-                    aria-current={activeTab === id ? 'page' : undefined}
-                    onClick={() => { setActiveTab(id); setNavOpen(false) }}
-                  >
-                    {label}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </nav>
-
-          {/* Zone 3: the Accessibilità button (an icon) and, on narrow screens, the menu button */}
-          <div className="vs-nav-actions vs-nav-a11y">
-            <A11yPanel />
-            <button
-              type="button"
-              className="vs-nav-toggle"
-              aria-expanded={navOpen}
-              aria-controls="vs-nav-menu"
-              aria-label={navOpen ? 'Chiudi il menu' : 'Apri il menu'}
-              title={navOpen ? 'Chiudi il menu' : 'Menu'}
-              onClick={() => setNavOpen(open => !open)}
-            >
-              <svg width="1.5em" height="1.5em" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                {navOpen
-                  ? <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                  : <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />}
-              </svg>
-            </button>
-          </div>
-        </div>
-      </header>
+      <MainNav activeTab={activeTab} setActiveTab={setActiveTab} />
 
       {/* Hidden file pickers */}
       <input
