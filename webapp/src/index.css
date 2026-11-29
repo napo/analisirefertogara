@@ -219,12 +219,9 @@
 :root[data-spacing="wide"] body { line-height: 1.8; letter-spacing: 0.12em; word-spacing: 0.16em; }
 :root[data-spacing="wide"] p { margin-bottom: 2em; }
 
-/* Larger, wider or different text (data-textflow="wrap"): buttons and the main menu wrap instead of
-   overflowing the page (WCAG 1.4.4 resize text, 1.4.10 reflow) */
+/* Larger, wider or different text (data-textflow="wrap"): buttons wrap instead of overflowing the page
+   (the main menu folds into the menu button by itself, MainNav.jsx) (WCAG 1.4.4 resize text, 1.4.10 reflow) */
 :root[data-textflow="wrap"] .vs-btn { white-space: normal; max-width: 100%; text-align: center; }
-:root[data-textflow="wrap"] .vs-navbar-inner { flex-wrap: wrap; }
-:root[data-textflow="wrap"] .vs-navbar-inner nav { min-width: 0; max-width: 100%; }
-:root[data-textflow="wrap"] .vs-nav-tabs { flex-wrap: wrap; row-gap: 0.35rem; }
 
 /* Links always underlined */
 :root[data-underline="on"] a { text-decoration: underline; text-underline-offset: 0.15em; }
