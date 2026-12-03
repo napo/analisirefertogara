@@ -20,6 +20,7 @@ const ENTRY_VARIANTS = [
 ]
 const ENTRY_MODELS = ['eng', 'ita']
 const BAND_DARK = 110 // gray level below which a pixel is ink on the gray band of a table header
+const ROSTER_DIGIT_HEIGHTS = [15, 20] // px of the jersey numbers in the roster, by print
 const MIN_LINE = 4 // pixel rows of a line of text in the "LIBERO / UNDER" column
 const RESTORE = 2 // steps of ink given back after removing the thin strokes (more would regrow the "/" marks)
 
@@ -376,15 +377,27 @@ export function createReader(ocr) {
   // Jersey numbers of the roster: small thin print. Readings of the glyphs and of smooth enlargements
   // (as on page 2) vote together
   async function rosterNumber(image, rect, scale) {
-    const glyphs = await readNumber(image, rect, scale, { charHeight: 15 })
+    // some prints use a larger font in the roster (digits ~19 px): the glyph filter is tried again with it,
+    // then with the ring of the captain taken away (a thin digit touching the ring is one tall component)
+    const attempts = [...ROSTER_DIGIT_HEIGHTS.map(charHeight => ({ charHeight })), { charHeight: ROSTER_DIGIT_HEIGHTS.at(-1), rings: true }]
+    for (const attempt of attempts) {
+      const read = await readRosterNumber(image, rect, scale, attempt)
+      if (!read.empty) return read
+    }
+    return { empty: true }
+  }
+
+  async function readRosterNumber(image, rect, scale, { charHeight, rings = false }) {
+    const prepare = rings ? crop => removeRings(crop, charHeight * scale * 1.3) : crop => crop
+    const glyphs = await readNumber(image, rect, scale, { charHeight, prepare })
     if (glyphs.empty) return glyphs
-    const votes = await readSmall(image, rect, scale, { whitelist: DIGITS, variants: [[3, PSM_LINE], [4, PSM_LINE], [5, PSM_LINE], [4, PSM_WORD]] })
+    const votes = await readSmall(image, rect, scale, { whitelist: DIGITS, prepare, variants: [[3, PSM_LINE], [4, PSM_LINE], [5, PSM_LINE], [4, PSM_WORD]] })
     for (const read of glyphs.candidates) {
       const known = votes.find(c => c.text === read.text)
       if (known) known.votes++; else votes.push({ ...read, votes: 1 })
     }
     const candidates = votes.filter(c => /^\d{1,2}$/.test(c.text)).sort((a, b) => b.votes - a.votes || b.confidence - a.confidence)
-    const cleaned = cleanCell(box(image, rect, scale), { charHeight: 15 * scale })
+    const cleaned = cleanCell(prepare(box(image, rect, scale)), { charHeight: charHeight * scale })
     const shapes = cleaned ? cleaned.glyphs.filter(g => !g.ring).map(g => glyphShape(g, cleaned.image.width)) : []
     return { empty: false, candidates, shapes }
   }

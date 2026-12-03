@@ -143,7 +143,7 @@ const V2 = {
     competition: [305, 138, 568, 172],
     city: [178, 206, 568, 242],
     venue: [700, 206, 1072, 242],
-    date: [1185, 206, 1372, 242], // "dd/mm/yyyy"
+    date: [1180, 206, 1383, 242], // "dd/mm/yyyy"; between "DATA" and "ORA", the text reaches 1379 in wide prints
     number: [695, 138, 830, 172],
     genderMale: [343, 177, 367, 201],
     genderFemale: [528, 177, 552, 201],
