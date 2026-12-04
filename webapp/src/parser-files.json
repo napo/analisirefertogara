@@ -1,0 +1,33 @@
+{
+  "entry": "parser-api.js",
+  "files": [
+    "analysis.js",
+    "athletes.js",
+    "court-stats.js",
+    "data/newbit-glyphs.json",
+    "hash.js",
+    "import-flags.js",
+    "libero-lines.js",
+    "match-teams.js",
+    "newbit-print.js",
+    "on-court.js",
+    "parser-api.js",
+    "pdf-parser.js",
+    "pdf-worker.js",
+    "pdf.js",
+    "polyfills.js",
+    "rallies.js",
+    "rally-state.js",
+    "reception.js",
+    "roster.js",
+    "tbt-image.js",
+    "tbt-layout.js",
+    "tbt-ocr.js",
+    "tbt-parser.js",
+    "tbt-reader.js",
+    "tbt-snippets.js"
+  ],
+  "assets": [
+    "public/standard_fonts"
+  ]
+}
