@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, existsSync } from 'node:fs'
-import { dirname, join, relative, resolve } from 'node:path'
+import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const src = resolve(dirname(fileURLToPath(import.meta.url)), '../src')
@@ -25,7 +25,7 @@ function closure(start) {
     }
   }
   walk(start)
-  return [...seen].map(file => relative(src, file)).sort()
+  return [...seen].map(file => relative(src, file).split(sep).join('/')).sort()
 }
 
 test('the parser does not reach any UI module', () => {
