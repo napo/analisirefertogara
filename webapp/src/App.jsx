@@ -37,6 +37,7 @@ import { fieldLocation } from './tbt-snippets.js'
 import { displayName } from './match-names.js'
 import { liberoLines, liberoLinesPatch, validLiberoLine } from './libero-lines.js'
 import { saveFile, savedMessage } from './save-file.js'
+import { buildMatchupRotations, encodeShareString, matchupFileName } from './matchup-exchange.js'
 import { AUTHOR_NAME, LICENSE_SPDX, LICENSE_URL, PRIVACY_URL, SOURCE_REPOSITORY_URL, releaseUrl } from './config.js'
 import './App.css'
 
@@ -187,6 +188,24 @@ function MainApp() {
     closeInvertedView,
     savedMatch,
   } = useMatchStore()
+
+  // Rotation counts of the team that plays all the selected matches, in the MatchUp exchange format
+  const shareWithMatchup = async (selected, how) => {
+    try {
+      const doc = buildMatchupRotations(selected, { appVersion: APP_VERSION })
+      const note = `${doc.sample.rallies} rally letti, ${doc.sample.excludedRallies} esclusi (rotazione non determinabile)`
+      if (how === 'string') {
+        await navigator.clipboard.writeText(encodeShareString(doc))
+        setMessage(`Stringa per MatchUp copiata (${doc.team.name}: ${note}). Incollala in MatchUp.`)
+      } else {
+        const blob = new Blob([JSON.stringify(doc, null, 2)], { type: 'application/json' })
+        const saved = await saveFile(blob, matchupFileName(doc), { filters: [{ name: 'MatchUp rotazioni', extensions: ['json'] }] })
+        if (saved) setMessage(savedMessage(`File per MatchUp (${doc.team.name}: ${note})`, saved))
+      }
+    } catch (e) {
+      setError(`Condivisione con MatchUp non riuscita: ${e.message}`)
+    }
+  }
 
 
   // Height of the top bar, for the blocks that stick under it (tabs of the analysis)
@@ -1593,6 +1612,15 @@ function MainApp() {
                           onClick={() => exportBackup(matches.filter(m => selectedHistoryIds.includes(m.id)))}
                         >
                           Esporta {selectedHistoryIds.length} {selectedHistoryIds.length === 1 ? 'gara' : 'gare'} (.zrv)
+                        </button>
+                        <button type="button" className="vs-btn vs-btn-sm vs-btn-secondary" disabled={busy}
+                          title="Copia i conteggi delle rotazioni della squadra presente in tutte le gare, da incollare in MatchUp"
+                          onClick={() => shareWithMatchup(matches.filter(m => selectedHistoryIds.includes(m.id)), 'string')}>
+                          Copia per MatchUp
+                        </button>
+                        <button type="button" className="vs-btn vs-btn-sm vs-btn-secondary" disabled={busy}
+                          onClick={() => shareWithMatchup(matches.filter(m => selectedHistoryIds.includes(m.id)), 'file')}>
+                          Salva per MatchUp (.json)
                         </button>
                         <DeleteSelected count={selectedHistoryIds.length} noun={['gara', 'gare']} busy={busy}
                           onDelete={async () => { if (await deleteMatches(selectedHistoryIds)) setSelectedHistoryIds([]) }} />
