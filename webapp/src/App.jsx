@@ -37,6 +37,8 @@ import { fieldLocation } from './tbt-snippets.js'
 import { displayName } from './match-names.js'
 import { liberoLines, liberoLinesPatch, validLiberoLine } from './libero-lines.js'
 import { saveFile, savedMessage } from './save-file.js'
+import SetterSuggestion from './SetterSuggestion.jsx'
+import { markSetters } from './setter-inference.js'
 import { buildMatchupRotations, encodeShareString, matchupFileName } from './matchup-exchange.js'
 import { AUTHOR_NAME, LICENSE_SPDX, LICENSE_URL, PRIVACY_URL, SOURCE_REPOSITORY_URL, releaseUrl } from './config.js'
 import './App.css'
@@ -2092,6 +2094,9 @@ function DraftReviewCard({ draft, setDraft, onCancel, onSave, onAddSet, onRemove
                   ? 'I numeri di maglia inseriti nella riga "Titolari" e nelle colonne "Libero" dei set vengono aggiunti qui automaticamente. Puoi correggere numeri e nomi, aggiungere o eliminare righe.'
                   : 'Nomi e numeri letti dal referto. Puoi correggere o completare i nomi prima di salvare.'}
               </span>
+
+              <SetterSuggestion match={draft} team={rosterKey === 'roster' ? 'own' : 'other'}
+                onApply={numbers => setDraft(draftValue => ({ ...draftValue, [rosterKey]: markSetters(draftValue[rosterKey], numbers) }))} />
 
               {/* Indicazione evidente per i palleggiatori */}
               <div

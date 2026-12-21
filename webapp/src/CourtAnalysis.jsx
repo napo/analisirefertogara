@@ -6,6 +6,8 @@ import { rosterPlayer, isSetter } from './athletes.js'
 import { FEW_RALLIES, courtConfigurations } from './court-stats.js'
 import { configurationsReading } from './court-reading.js'
 import RotationComparison from './RotationComparison.jsx'
+import SetterSuggestion from './SetterSuggestion.jsx'
+import { markSetters } from './setter-inference.js'
 import './court-analysis.css'
 
 const percent = (value, digits = 1) => (value === null ? '—' : `${value.toLocaleString('it-IT', { maximumFractionDigits: digits })}%`)
@@ -107,6 +109,8 @@ function SetterChoices({ match, ambiguities, saving, save, detailsRef, open }) {
         {[['roster', match.team], ['opponentRoster', match.opponent]].map(([key, name]) => (
           <fieldset key={key} disabled={saving}>
             <legend>{name}</legend>
+            <SetterSuggestion match={match} team={key === 'roster' ? 'own' : 'other'} disabled={saving}
+              onApply={numbers => save({ ...match, [key]: markSetters(match[key], numbers) })} />
             {(match[key] || []).map(rosterPlayer).map((player, index) => (
               <label key={`${player.number}-${index}`}>
                 <input
