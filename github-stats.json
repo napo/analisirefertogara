@@ -228,6 +228,34 @@
    "2026-12-13": {
     "count": 0,
     "uniques": 0
+   },
+   "2026-12-14": {
+    "count": 0,
+    "uniques": 0
+   },
+   "2026-12-15": {
+    "count": 0,
+    "uniques": 0
+   },
+   "2026-12-16": {
+    "count": 0,
+    "uniques": 0
+   },
+   "2026-12-17": {
+    "count": 0,
+    "uniques": 0
+   },
+   "2026-12-18": {
+    "count": 2,
+    "uniques": 1
+   },
+   "2026-12-19": {
+    "count": 0,
+    "uniques": 0
+   },
+   "2026-12-20": {
+    "count": 0,
+    "uniques": 0
    }
   },
   "clones": {
@@ -458,6 +486,34 @@
    "2026-12-13": {
     "count": 3,
     "uniques": 1
+   },
+   "2026-12-14": {
+    "count": 2,
+    "uniques": 2
+   },
+   "2026-12-15": {
+    "count": 4,
+    "uniques": 4
+   },
+   "2026-12-16": {
+    "count": 1,
+    "uniques": 1
+   },
+   "2026-12-17": {
+    "count": 2,
+    "uniques": 2
+   },
+   "2026-12-18": {
+    "count": 0,
+    "uniques": 0
+   },
+   "2026-12-19": {
+    "count": 2,
+    "uniques": 2
+   },
+   "2026-12-20": {
+    "count": 3,
+    "uniques": 3
    }
   }
  },
@@ -3553,6 +3609,457 @@
     {
      "path": "/napo/analisirefertogara/releases/tag/v0.44",
      "title": "/releases/tag/v0.44",
+     "count": 1,
+     "uniques": 1
+    }
+   ]
+  },
+  "2026-12-21": {
+   "stars": 0,
+   "forks": 1,
+   "watchers": 0,
+   "releases": [
+    {
+     "tag": "v0.46",
+     "publishedAt": "2026-12-10T14:49:26Z",
+     "updateChecks": 5,
+     "platforms": {
+      "iOS": 3,
+      "Linux": 6,
+      "macOS": 4,
+      "Android": 5,
+      "Windows": 7
+     }
+    },
+    {
+     "tag": "v0.44",
+     "publishedAt": "2026-12-04T17:20:59Z",
+     "updateChecks": 0,
+     "platforms": {}
+    },
+    {
+     "tag": "v0.43",
+     "publishedAt": "2026-12-03T15:58:34Z",
+     "updateChecks": 2,
+     "platforms": {
+      "iOS": 2,
+      "Linux": 6,
+      "macOS": 4,
+      "Android": 5,
+      "Windows": 6
+     }
+    },
+    {
+     "tag": "v0.42.1",
+     "publishedAt": "2026-11-29T10:29:40Z",
+     "updateChecks": 4,
+     "platforms": {
+      "iOS": 3,
+      "Linux": 6,
+      "macOS": 4,
+      "Android": 4,
+      "Windows": 7
+     }
+    },
+    {
+     "tag": "v0.42",
+     "publishedAt": "2026-11-29T08:53:58Z",
+     "updateChecks": 2,
+     "platforms": {
+      "iOS": 2,
+      "Linux": 6,
+      "macOS": 4,
+      "Android": 4,
+      "Windows": 5
+     }
+    },
+    {
+     "tag": "v0.41",
+     "publishedAt": "2026-11-28T21:29:35Z",
+     "updateChecks": 2,
+     "platforms": {
+      "iOS": 2,
+      "Linux": 6,
+      "macOS": 4,
+      "Android": 6,
+      "Windows": 5
+     }
+    },
+    {
+     "tag": "v0.40",
+     "publishedAt": "2026-11-28T20:55:28Z",
+     "updateChecks": 2,
+     "platforms": {
+      "iOS": 2,
+      "Linux": 6,
+      "macOS": 4,
+      "Android": 4,
+      "Windows": 5
+     }
+    },
+    {
+     "tag": "v0.39",
+     "publishedAt": "2026-11-28T14:28:06Z",
+     "updateChecks": 2,
+     "platforms": {
+      "iOS": 2,
+      "Linux": 6,
+      "macOS": 4,
+      "Android": 5,
+      "Windows": 5
+     }
+    },
+    {
+     "tag": "v0.38",
+     "publishedAt": "2026-11-28T14:22:35Z",
+     "updateChecks": 2,
+     "platforms": {
+      "iOS": 2,
+      "Linux": 6,
+      "macOS": 4,
+      "Android": 4,
+      "Windows": 5
+     }
+    },
+    {
+     "tag": "v0.37",
+     "publishedAt": "2026-11-16T17:07:16Z",
+     "updateChecks": 11,
+     "platforms": {
+      "iOS": 2,
+      "Linux": 6,
+      "macOS": 4,
+      "Android": 8,
+      "Windows": 8
+     }
+    },
+    {
+     "tag": "v0.36",
+     "publishedAt": "2026-11-11T08:07:04Z",
+     "updateChecks": 5,
+     "platforms": {
+      "iOS": 2,
+      "Linux": 6,
+      "macOS": 4,
+      "Android": 7,
+      "Windows": 6
+     }
+    },
+    {
+     "tag": "v0.35",
+     "publishedAt": "2026-11-11T08:06:55Z",
+     "updateChecks": 2,
+     "platforms": {
+      "iOS": 2,
+      "Linux": 6,
+      "macOS": 4,
+      "Android": 4,
+      "Windows": 5
+     }
+    },
+    {
+     "tag": "v0.33",
+     "publishedAt": "2026-11-02T15:17:22Z",
+     "updateChecks": 6,
+     "platforms": {
+      "iOS": 2,
+      "Linux": 8,
+      "macOS": 4,
+      "Android": 7,
+      "Windows": 7
+     }
+    },
+    {
+     "tag": "v0.32",
+     "publishedAt": "2026-11-01T22:07:06Z",
+     "updateChecks": 4,
+     "platforms": {
+      "iOS": 2,
+      "Linux": 7,
+      "macOS": 4,
+      "Android": 5,
+      "Windows": 6
+     }
+    },
+    {
+     "tag": "v0.31",
+     "publishedAt": "2026-11-01T16:59:07Z",
+     "updateChecks": 2,
+     "platforms": {
+      "iOS": 2,
+      "Linux": 7,
+      "macOS": 4,
+      "Android": 4,
+      "Windows": 5
+     }
+    },
+    {
+     "tag": "v0.30",
+     "publishedAt": "2026-11-01T16:06:05Z",
+     "updateChecks": 2,
+     "platforms": {
+      "iOS": 2,
+      "Linux": 7,
+      "macOS": 4,
+      "Android": 4,
+      "Windows": 5
+     }
+    },
+    {
+     "tag": "v0.29",
+     "publishedAt": "2026-11-01T09:29:16Z",
+     "updateChecks": 3,
+     "platforms": {
+      "iOS": 2,
+      "Linux": 7,
+      "macOS": 4,
+      "Android": 4,
+      "Windows": 6
+     }
+    },
+    {
+     "tag": "v0.28",
+     "publishedAt": "2026-10-31T22:55:21Z",
+     "updateChecks": 2,
+     "platforms": {
+      "iOS": 2,
+      "Linux": 7,
+      "macOS": 4,
+      "Android": 4,
+      "Windows": 5
+     }
+    },
+    {
+     "tag": "v0.27",
+     "publishedAt": "2026-10-31T22:03:21Z",
+     "updateChecks": 2,
+     "platforms": {
+      "iOS": 2,
+      "Linux": 7,
+      "macOS": 4,
+      "Android": 5,
+      "Windows": 5
+     }
+    },
+    {
+     "tag": "v0.26",
+     "publishedAt": "2026-10-31T21:43:59Z",
+     "updateChecks": 2,
+     "platforms": {
+      "iOS": 2,
+      "Linux": 7,
+      "macOS": 4,
+      "Android": 4,
+      "Windows": 5
+     }
+    },
+    {
+     "tag": "v0.25",
+     "publishedAt": "2026-10-23T22:44:13Z",
+     "updateChecks": 18,
+     "platforms": {
+      "iOS": 7,
+      "Linux": 9,
+      "macOS": 8,
+      "Android": 7,
+      "Windows": 17
+     }
+    },
+    {
+     "tag": "v0.24",
+     "publishedAt": "2026-10-07T18:04:32Z",
+     "updateChecks": 27,
+     "platforms": {
+      "iOS": 2,
+      "Linux": 9,
+      "macOS": 5,
+      "Android": 7,
+      "Windows": 15
+     }
+    },
+    {
+     "tag": "v0.23",
+     "publishedAt": "2026-10-07T17:39:46Z",
+     "updateChecks": 2,
+     "platforms": {
+      "iOS": 2,
+      "Linux": 7,
+      "macOS": 4,
+      "Android": 4,
+      "Windows": 5
+     }
+    },
+    {
+     "tag": "v0.22",
+     "publishedAt": "2026-10-05T09:07:43Z",
+     "updateChecks": 3,
+     "platforms": {
+      "iOS": 2,
+      "Linux": 7,
+      "macOS": 5,
+      "Android": 5,
+      "Windows": 5
+     }
+    },
+    {
+     "tag": "v0.21",
+     "publishedAt": "2026-10-05T09:04:36Z",
+     "updateChecks": 2,
+     "platforms": {
+      "iOS": 2,
+      "macOS": 4,
+      "Linux": 5,
+      "Android": 4,
+      "Windows": 5
+     }
+    },
+    {
+     "tag": "v0.20",
+     "publishedAt": "2026-10-05T09:04:03Z",
+     "updateChecks": 2,
+     "platforms": {
+      "iOS": 2,
+      "macOS": 4,
+      "Linux": 5,
+      "Android": 4,
+      "Windows": 5
+     }
+    },
+    {
+     "tag": "v0.19",
+     "publishedAt": "2026-10-04T17:08:14Z",
+     "updateChecks": 5,
+     "platforms": {
+      "iOS": 2,
+      "macOS": 6,
+      "Linux": 7,
+      "Android": 4,
+      "Windows": 7
+     }
+    },
+    {
+     "tag": "v0.18",
+     "publishedAt": "2026-09-30T10:09:50Z",
+     "updateChecks": 18,
+     "platforms": {
+      "iOS": 2,
+      "macOS": 4,
+      "Linux": 7,
+      "Android": 9,
+      "Windows": 14
+     }
+    },
+    {
+     "tag": "v0.16",
+     "publishedAt": "2026-09-28T15:21:33Z",
+     "updateChecks": 5,
+     "platforms": {
+      "iOS": 2,
+      "macOS": 5,
+      "Linux": 6,
+      "Android": 4,
+      "Windows": 7
+     }
+    },
+    {
+     "tag": "v0.14",
+     "publishedAt": "2026-09-27T19:03:26Z",
+     "updateChecks": 0,
+     "platforms": {
+      "iOS": 3,
+      "macOS": 10,
+      "Linux": 8,
+      "Android": 11,
+      "Windows": 9
+     }
+    },
+    {
+     "tag": "v0.13",
+     "publishedAt": "2026-09-27T17:12:14Z",
+     "updateChecks": 0,
+     "platforms": {
+      "iOS": 3,
+      "macOS": 7,
+      "Linux": 8,
+      "Android": 9,
+      "Windows": 8
+     }
+    },
+    {
+     "tag": "v0.12",
+     "publishedAt": "2026-09-27T17:06:26Z",
+     "updateChecks": 0,
+     "platforms": {
+      "iOS": 2,
+      "macOS": 4,
+      "Linux": 5,
+      "Android": 4,
+      "Windows": 5
+     }
+    },
+    {
+     "tag": "v0.8",
+     "publishedAt": "2026-09-26T21:50:52Z",
+     "updateChecks": 0,
+     "platforms": {
+      "iOS": 2,
+      "Linux": 5,
+      "Android": 5,
+      "Windows": 9
+     }
+    },
+    {
+     "tag": "v0.7",
+     "publishedAt": "2026-09-26T21:35:52Z",
+     "updateChecks": 0,
+     "platforms": {
+      "iOS": 2,
+      "Linux": 6,
+      "Android": 4,
+      "Windows": 6
+     }
+    }
+   ],
+   "referrers": [
+    {
+     "referrer": "Google",
+     "count": 1,
+     "uniques": 1
+    },
+    {
+     "referrer": "github.com",
+     "count": 1,
+     "uniques": 1
+    }
+   ],
+   "paths": [
+    {
+     "path": "/napo/analisirefertogara",
+     "title": "Overview",
+     "count": 3,
+     "uniques": 2
+    },
+    {
+     "path": "/napo/analisirefertogara/actions/runs/48557019977",
+     "title": "/actions/runs/48557019977",
+     "count": 2,
+     "uniques": 1
+    },
+    {
+     "path": "/napo/analisirefertogara/actions/workflows/build-apps.yml",
+     "title": "/actions/workflows/build-apps.yml",
+     "count": 1,
+     "uniques": 1
+    },
+    {
+     "path": "/napo/analisirefertogara/blob/main/Referto_Melodic_Spikers_vs_Hollywood_Blockers.pdf",
+     "title": "/blob/main/Referto_Melodic_Spikers_vs_Hollywood_Blockers.pdf",
+     "count": 1,
+     "uniques": 1
+    },
+    {
+     "path": "/napo/analisirefertogara/releases",
+     "title": "/releases",
      "count": 1,
      "uniques": 1
     }
