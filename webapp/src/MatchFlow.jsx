@@ -111,7 +111,7 @@ function AllSets({ flows, context, match, highlight }) {
         </article>
       ))}
       {flows.some(flow => flow.excludedRotations > 0) && (
-        <p className="vs-flow-footnote">Alcune P non determinate: segna il palleggiatore nell&apos;elenco atleti (colonna &quot;p&quot;) per vedere P1-P6.</p>
+        <p className="vs-flow-footnote">Alcune P non determinate: segna il palleggiatore nell&apos;elenco della squadra (colonna &quot;p&quot;) per vedere P1-P6.</p>
       )}
     </div>
   )
@@ -204,7 +204,7 @@ function InteractiveView({ flows, context, match, state }) {
         <p className="vs-flow-notice">La sequenza dei rally ricostruita dai turni di servizio non arriva al punteggio finale del set: controlla la griglia dei turni.</p>
       )}
       {flow.excludedRotations > 0 && effectiveLayers.rotation && (
-        <p className="vs-flow-notice">{flow.excludedRotations} rally con P non determinata: segna il palleggiatore nell&apos;elenco atleti (colonna &quot;p&quot;) per vedere P1-P6.</p>
+        <p className="vs-flow-notice">{flow.excludedRotations} rally con P non determinata: segna il palleggiatore nell&apos;elenco della squadra (colonna &quot;p&quot;) per vedere P1-P6.</p>
       )}
 
       <FlowChart flow={flow} layers={effectiveLayers} filters={filters} context={context} />

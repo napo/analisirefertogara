@@ -40,6 +40,8 @@ import { saveFile, savedMessage } from './save-file.js'
 import SetterSuggestion from './SetterSuggestion.jsx'
 import LeaveDraftDialog from './LeaveDraftDialog.jsx'
 import RotationGapsNotice from './RotationGapsNotice.jsx'
+import RosterGapsNotice from './RosterGapsNotice.jsx'
+import { addToRoster, missingFromRoster } from './roster-gaps.js'
 import { useLeaveDraft } from './leave-draft.js'
 import { rotationGaps } from './rotation-gaps.js'
 import { markSetters } from './setter-inference.js'
@@ -776,7 +778,8 @@ function MainApp() {
                 <div className="vs-dropzone-icon">↑</div>
                 <h2 className="vs-dropzone-title">Carica un referto di gara (PDF)</h2>
                 <p className="vs-dropzone-text">
-                  Trascina qui il file PDF oppure clicca per selezionarlo dal tuo computer.
+                  <span className="vs-mouse-only">Trascina qui il file PDF oppure clicca per selezionarlo.</span>
+                  <span className="vs-touch-only">Tocca per scegliere il file PDF del referto.</span>
                 </p>
                 <div className="vs-dropzone-actions" onClick={(e) => e.stopPropagation()}>
                   <button
@@ -1263,7 +1266,7 @@ function MainApp() {
                       <button
                         type="button"
                         className="vs-btn vs-btn-sm vs-btn-secondary"
-                        title="Modifica atleti, nomi e dettagli della gara"
+                        title="Modifica nomi, numeri e dettagli della gara"
                         onClick={() => leaveDraft(() => {
                           openDraft(savedMatch(visibleMatches[0]))
                           setActiveTab('reports')
@@ -1370,7 +1373,7 @@ function MainApp() {
                   <div className="vs-metric-card accent-teal">
                     <span className="vs-metric-label">Punti subiti</span>
                     <strong className="vs-metric-value">{aggregatedAnalysis.conceded}</strong>
-                    <span className="vs-metric-detail">totale punti subiti dagli avversari</span>
+                    <span className="vs-metric-detail">totale punti realizzati dall’avversaria</span>
                   </div>
 
                   <div className="vs-metric-card accent-neutral">
@@ -1820,7 +1823,7 @@ function MainApp() {
               <h2 className="vs-card-title">Come funziona l’analisi</h2>
               <p>
                 Carica un referto PDF compatibile oppure compila una gara manualmente. Prima di salvare, verifica squadre,
-                atleti, palleggiatore, punteggi e turni registrati. Dai progressivi del referto l’applicazione ricava i punti
+                nomi, palleggiatore, punteggi e turni registrati. Dai progressivi del referto l’applicazione ricava i punti
                 nelle due fasi e li raggruppa per rotazione. Puoi consultare tabelle e grafici ed esportare il report in PDF.
               </p>
               <p>
@@ -1861,7 +1864,7 @@ function MainApp() {
                 La squadra in ricezione ruota solo quando conquista il cambio palla.
               </p>
               <p>
-                Segna nell’elenco atleti tutti i possibili palleggiatori (colonna &quot;p&quot;), anche della squadra avversaria.
+                Segna nell’elenco della squadra tutti i possibili palleggiatori (colonna &quot;p&quot;), anche della squadra avversaria.
                 Se in campo ce n’è uno solo, l’app lo riconosce da sola. Se ce ne sono due o più contemporaneamente, il referto non
                 dice chi palleggiava: l’app chiede di indicarlo per quel tratto di gara, e senza una risposta la P resta non
                 determinata. I rally con P non determinata non vengono attribuiti a nessuna rotazione.
@@ -2177,6 +2180,11 @@ function DraftReviewCard({ draft, setDraft, onCancel, onSave, onAddSet, onRemove
                   ? 'I numeri di maglia inseriti nella riga "Titolari" e nelle colonne "Libero" dei set vengono aggiunti qui automaticamente. Puoi correggere numeri e nomi, aggiungere o eliminare righe.'
                   : 'Nomi e numeri letti dal referto. Puoi correggere o completare i nomi prima di salvare.'}
               </span>
+
+              {!editable && (
+                <RosterGapsNotice missing={missingFromRoster(draft, rosterKey === 'roster' ? 'own' : 'other')}
+                  onAdd={number => setDraft(draftValue => ({ ...draftValue, [rosterKey]: addToRoster(draftValue[rosterKey], number) }))} />
+              )}
 
               <SetterSuggestion match={draft} team={rosterKey === 'roster' ? 'own' : 'other'}
                 onApply={numbers => setDraft(draftValue => ({ ...draftValue, [rosterKey]: markSetters(draftValue[rosterKey], numbers) }))} />
@@ -2576,7 +2584,7 @@ function LiberoColumn({ setNumber, name, lines: initial, flagOf, onChange, onCom
             aria-label={`Set ${setNumber}, ${name}, ingresso del libero, riga ${row + 1}`}
             aria-invalid={incomplete || undefined}
             className={flagOf(row) && !incomplete ? 'vs-import-flag' : undefined}
-            title={incomplete ? 'Scrivi il giocatore e i liberi separati da un trattino, es. 73-70-76: finché non è completa la riga non viene usata' : flagOf(row) || 'Giocatore che esce e liberi che entrano in sequenza, es. 73-70-76'}
+            title={incomplete ? 'Scrivi il numero di chi esce e dei liberi separati da un trattino, es. 73-70-76: finché non è completa la riga non viene usata' : flagOf(row) || 'Numero di chi esce e liberi che entrano in sequenza, es. 73-70-76'}
             value={value}
             onChange={e => {
               if (!/^[\d\s-]*$/.test(e.target.value)) return
@@ -2595,7 +2603,7 @@ function LiberoColumn({ setNumber, name, lines: initial, flagOf, onChange, onCom
 
 // Subcomponent: Set Details & 6x6 Turns Grid
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI']
-const LINEUP_HINT = 'Giocatori titolari: numeri di maglia della formazione iniziale del set nelle posizioni I–VI, come nella riga "Giocatori titolari N°" del referto'
+const LINEUP_HINT = 'Titolari: numeri di maglia della formazione iniziale del set nelle posizioni I–VI, come nella riga "Giocatori titolari N°" del referto'
 
 const SUBSTITUTION_HINT = 'Sostituzioni: nella colonna della posizione I–VI il numero di chi entra al posto del titolare (riga "Riserve N°" del referto) e i punteggi di entrata e di rientro del titolare ("Punteggio al cambio")'
 
@@ -2816,7 +2824,7 @@ function SetEditor({ set: s, index, team, opponent, sheetTeams, canSwapSides = f
                             {Array.from({ length: 6 }, (_, c) => (
                               <td key={c} colSpan="2">
                                 <input
-                                  aria-label={`Set ${index + 1}, ${name}, giocatore titolare in posizione ${ROMAN[c]}`}
+                                  aria-label={`Set ${index + 1}, ${name}, atleta titolare in posizione ${ROMAN[c]}`}
                                   className={isDuplicate(s[lineupKey]?.[c]) ? 'vs-lineup-duplicate' : flagOf(lineupKey, c) ? 'vs-import-flag' : undefined}
                                   aria-invalid={isDuplicate(s[lineupKey]?.[c]) || undefined}
                                   title={isDuplicate(s[lineupKey]?.[c]) ? `Il numero ${s[lineupKey][c]} è già tra i titolari di ${name}` : flagOf(lineupKey, c) || LINEUP_HINT}
@@ -2919,7 +2927,7 @@ function SetEditor({ set: s, index, team, opponent, sheetTeams, canSwapSides = f
                   {duplicates.size > 0 && (
                     <p className="vs-lineup-error" role="alert">
                       {duplicates.size === 1 ? 'Numero ripetuto' : 'Numeri ripetuti'} tra i titolari di {name}: {[...duplicates].join(', ')}.
-                      Ogni posizione I–VI deve avere un giocatore diverso.
+                      Ogni posizione I–VI deve avere un numero di maglia diverso.
                     </p>
                   )}
                 </div>

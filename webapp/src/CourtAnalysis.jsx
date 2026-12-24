@@ -124,7 +124,7 @@ function SetterChoices({ match, ambiguities, saving, save, detailsRef, open }) {
                 #{player.number} {player.name}
               </label>
             ))}
-            {!match[key]?.length && <p>Elenco atleti non disponibile: aggiungi gli atleti nella modifica del referto.</p>}
+            {!match[key]?.length && <p>Elenco della squadra non disponibile: aggiungi nomi e numeri nella modifica del referto.</p>}
           </fieldset>
         ))}
       </div>
@@ -188,7 +188,7 @@ export default function CourtAnalysis({ match, onUpdate, printing = false, inclu
       {part !== 'rotations' && !(printing && !includeInPdf('configurations')) && <section className="vs-card">
         <div className="vs-court-title"><h2 className="vs-card-title">Configurazioni in campo</h2>{printToggle('configurations')}</div>
         <p className="vs-card-subtitle">
-          Rally osservati per atleta al servizio, prima linea (posti 2, 3 e 4), seconda linea (posti 1, 6 e 5) e P. Vinti e persi sono della squadra mentre quella configurazione era in campo: non sono punti dei singoli atleti.
+          Rally osservati per atleta al servizio, prima linea (posti 2, 3 e 4), seconda linea (posti 1, 6 e 5) e P. Vinti e persi sono della squadra mentre quella configurazione era in campo: non sono punti personali.
         </p>
         {!printing && <PhaseFilter value={configPhase} onChange={setConfigPhase} all="Tutte" />}
         <p className="vs-court-note">Fase: {configPhase === 'all' ? 'Tutte' : configPhase} · ordinate per numero di rally osservati · L#5⇒#11 = libero #5 in campo al posto di #11; L?⇒#11 = presenza del libero non determinabile con certezza (non è una presenza osservata).</p>

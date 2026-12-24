@@ -14,7 +14,7 @@ const MEASURES = [['difference', 'Vinti − persi'], ['average', 'Rispetto alla 
 const DOUBLE_CHANGE_FILTERS = [['all', 'Inclusi'], ['exclude', 'Esclusi'], ['only', 'Solo DC']]
 const measureName = measure => (measure === 'average' ? 'rispetto alla media' : 'vinti − persi')
 const EXCLUSION_TEXT = {
-  unmarked: 'nessun possibile palleggiatore segnato nell’elenco atleti.',
+  unmarked: 'nessun possibile palleggiatore segnato nell’elenco della squadra.',
   none: 'nessun palleggiatore segnato in campo: spesso è una scelta tattica (per esempio finché la squadra è in fase BP) e in quei rally la P non è determinata. Se chi è entrato al suo posto palleggiava, segnalo come possibile palleggiatore.',
   ambiguous: 'due o più palleggiatori in campo insieme: indica chi palleggiava.',
   unknown: 'hai indicato “Non so” per chi palleggiava.',

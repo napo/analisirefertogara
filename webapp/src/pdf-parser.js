@@ -645,7 +645,8 @@ export function parseFipav(words, width, height, operatorList, { debug = false, 
       const row = rosterWords.filter(w => Math.abs(w.y - word.y) <= 5.5 && w.x >= bounds.nameX - 2 && w.x < bounds.right)
       const name = row.filter(w => !/^L[12]?$/.test(w.text)).sort((a,b) => a.x-b.x).map(w => w.text).join(' ').trim()
       const libero = row.find(w => /^L[12]?$/.test(w.text))?.text
-      if (name) roster[side].push({ number, name: libero ? `${name} - ${libero}` : name })
+      // a row with the number only is kept: the athlete can play, and the name is typed in the review
+      roster[side].push({ number, name: [name, libero].filter(Boolean).join(' - ') })
     }
   }
   const summaryLetter = around(676.9, 606.2, 5, 3).find(w => /^[AB]$/.test(w.text))?.text

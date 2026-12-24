@@ -1165,6 +1165,13 @@
   font-size: 0.9rem;
 }
 .vs-gaps-notice p { margin: 0; }
+.vs-roster-gaps { margin: 0.65rem 0; }
+.vs-roster-gaps .vs-btn { margin-top: 0.5rem; }
+.vs-touch-only { display: none; }
+@media (pointer: coarse) {
+  .vs-touch-only { display: inline; }
+  .vs-mouse-only { display: none; }
+}
 .vs-gaps-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .vs-gaps-actions .vs-btn { white-space: normal; text-align: left; }
 .vs-chart-empty { margin: 0; padding: 2.5rem 1rem; text-align: center; color: var(--vs-muted); }

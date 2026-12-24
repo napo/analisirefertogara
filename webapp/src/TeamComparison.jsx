@@ -65,7 +65,7 @@ function SetsChart({ data, team, opponent, reading }) {
 }
 
 function RotationsChart({ data, team, opponent, reading }) {
-  if (!data.rotationsKnown) return <p className="vs-court-note">La P di una delle due squadre non è determinata: segna i palleggiatori nell’elenco atleti per vedere le rotazioni a specchio.</p>
+  if (!data.rotationsKnown) return <p className="vs-court-note">La P di una delle due squadre non è determinata: segna i palleggiatori nell’elenco della squadra per vedere le rotazioni a specchio.</p>
   return (
     <>
       <div className="vs-tc-legend"><span><i className="bp" />Break % (al servizio)</span><span><i className="cp" />Cambio palla % (in ricezione)</span></div>
@@ -268,7 +268,7 @@ export default function TeamComparison({ match, printing = false, printToggle = 
   const [tab, setTab] = useState('sets')
   const sets = useMemo(() => matchStates(match), [match])
   const team = match.team || 'Squadra analizzata'
-  const opponent = match.opponent || 'Avversari'
+  const opponent = match.opponent || 'Avversaria'
   const data = useMemo(() => teamComparison(sets), [sets])
   const reading = useMemo(() => comparisonReading(data, { team, opponent }), [data, team, opponent])
   if (!data.rallies) return null

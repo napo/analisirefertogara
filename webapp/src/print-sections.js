@@ -7,7 +7,7 @@ export const PRINT_SECTIONS = [
   { id: 'rotations', label: 'Le sei rotazioni a confronto' },
   { id: 'teams', label: 'Confronto tra le squadre' },
   { id: 'flow', label: 'Andamento della gara' },
-  { id: 'athletes', label: 'Atleti entrati' },
+  { id: 'athletes', label: 'Chi è entrato in campo' },
   { id: 'matchup', label: 'Confronto delle rotazioni' },
   { id: 'matchup-sets', label: 'Confronto delle rotazioni set per set' },
   { id: 'configurations', label: 'Configurazioni in campo' },

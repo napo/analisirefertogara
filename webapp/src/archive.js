@@ -452,7 +452,7 @@ rally.csv   una riga per rally, ricostruita dall'applicazione dai turni di servi
             ricostruzione_affidabile = no se il referto ha incongruenze (punteggi di
             sostituzioni non ritrovati, set incompleti).
 
-I dati descrivono i rally della squadra: non attribuiscono punti ai singoli atleti.
+I dati descrivono i rally della squadra: non attribuiscono punti alle singole persone.
 `
 
 const SCHEMA = {

@@ -124,7 +124,7 @@ export function describeSet(indicators, flow, context = {}, { compact = false } 
   if (opponentTimeouts.length) {
     sentences.push(`Time-out di ${context.opponent || 'squadra avversaria'} ${list(opponentTimeouts.map(e => sul(e.score)))}.`)
   }
-  if (!flow.rotationKnown) sentences.push('Le P non sono indicate: segna il palleggiatore nell\'elenco atleti per vederle.')
+  if (!flow.rotationKnown) sentences.push('Le P non sono indicate: segna il palleggiatore nell\'elenco della squadra per vederle.')
   return sentences.join(' ')
 }
 
@@ -187,7 +187,7 @@ export function describeMatch(indicatorsList, flows, context = {}) {
     if (Object.keys(positive).length) sentences.push(`I punti delle serie positive si concentrano in ${rotationSummary(positive)}${scope}.`)
     if (Object.keys(negative).length) sentences.push(`I punti delle serie negative si concentrano in ${rotationSummary(negative)}${scope}.`)
   } else {
-    sentences.push('Le P non sono indicate: segna il palleggiatore nell\'elenco atleti per vedere dove si concentrano le serie.')
+    sentences.push('Le P non sono indicate: segna il palleggiatore nell\'elenco della squadra per vedere dove si concentrano le serie.')
   }
 
   // Where negative runs start, and how the final phases went
