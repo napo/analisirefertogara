@@ -39,6 +39,7 @@ import { liberoLines, liberoLinesPatch, validLiberoLine } from './libero-lines.j
 import { saveFile, savedMessage } from './save-file.js'
 import SetterSuggestion from './SetterSuggestion.jsx'
 import CellPad from './CellPad.jsx'
+import { drawTextLayer, textRuns } from './pdf-text.js'
 import { cellOrder } from './cell-pad.js'
 import LeaveDraftDialog from './LeaveDraftDialog.jsx'
 import RotationGapsNotice from './RotationGapsNotice.jsx'
@@ -324,6 +325,7 @@ function MainApp() {
           .map(node => Math.round(node.getBoundingClientRect().bottom - containerTop))
       )].sort((a, b) => a - b)
 
+      const runs = textRuns(el)
       const canvas = await html2canvas(el, {
         scale: 2,
         useCORS: true,
@@ -437,8 +439,13 @@ function MainApp() {
         if (index > 0) pdf.addPage()
         // JPEG keeps the file small (PNG screenshots made reports of 20-30 MB)
         pdf.addImage(sliceCanvas.toDataURL('image/jpeg', 0.85), 'JPEG', contentX, contentTop, contentWidth, (to - from) * mmPerCssPx, undefined, 'FAST')
+        // the words over the picture, invisible: the report can be searched and copied
+        drawTextLayer(pdf, runs, { from, to, x: contentX, y: contentTop, scale: mmPerCssPx })
         drawHeaderFooter(index, slices.length)
       })
+
+      pdf.setLanguage('it')
+      pdf.setProperties({ title: visibleMatches.length === 1 ? `${visibleMatches[0].team} - ${visibleMatches[0].opponent}` : `${activeTeam}, ${visibleMatches.length} gare`, creator: `Analisi Referto Volley ${APP_VERSION}` })
 
       const matchLabel = visibleMatches.length === 1 && visibleMatches[0]
         ? `${visibleMatches[0].team}_vs_${visibleMatches[0].opponent}_${visibleMatches[0].date}`
