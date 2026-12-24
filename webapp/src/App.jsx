@@ -38,6 +38,8 @@ import { displayName } from './match-names.js'
 import { liberoLines, liberoLinesPatch, validLiberoLine } from './libero-lines.js'
 import { saveFile, savedMessage } from './save-file.js'
 import SetterSuggestion from './SetterSuggestion.jsx'
+import CellPad from './CellPad.jsx'
+import { cellOrder } from './cell-pad.js'
 import LeaveDraftDialog from './LeaveDraftDialog.jsx'
 import RotationGapsNotice from './RotationGapsNotice.jsx'
 import RosterGapsNotice from './RosterGapsNotice.jsx'
@@ -2449,6 +2451,7 @@ function DraftReviewCard({ draft, setDraft, onCancel, onSave, onAddSet, onRemove
           {allSetsOpen ? 'Chiudi tutti i set' : 'Apri tutti i set'}
         </button>
       </div>
+      <CellPad>
       {draft.sets.map((setObj, index) => (
         <SetEditor
           key={`${draft.team}-${index}`}
@@ -2486,6 +2489,7 @@ function DraftReviewCard({ draft, setDraft, onCancel, onSave, onAddSet, onRemove
           }}
         />
       ))}
+      </CellPad>
 
       {/* Gestione aggiunta e rimozione set (fino a 6 con Golden Set) */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '1.25rem 0', flexWrap: 'wrap', gap: '0.75rem' }}>
@@ -2580,6 +2584,8 @@ function LiberoColumn({ setNumber, name, lines: initial, flagOf, onChange, onCom
         return (
           <textarea
             key={row}
+            data-pad="libero"
+            data-order={cellOrder('libero', row)}
             rows="2"
             aria-label={`Set ${setNumber}, ${name}, ingresso del libero, riga ${row + 1}`}
             aria-invalid={incomplete || undefined}
@@ -2783,8 +2789,10 @@ function SetEditor({ set: s, index, team, opponent, sheetTeams, canSwapSides = f
                 update(patch)
               }
               const scoreHint = `Punteggio come sul referto: prima i punti di ${name}, poi quelli dell'avversaria (es. 12:16)`
-              const scoreInput = (label, value, onChange, flag) => (
+              const scoreInput = (label, value, onChange, order, flag) => (
                 <input
+                  data-pad="score"
+                  data-order={order}
                   className={`vs-score-input${flag ? ' vs-import-flag' : ''}`}
                   aria-label={label}
                   title={flag || scoreHint}
@@ -2824,6 +2832,8 @@ function SetEditor({ set: s, index, team, opponent, sheetTeams, canSwapSides = f
                             {Array.from({ length: 6 }, (_, c) => (
                               <td key={c} colSpan="2">
                                 <input
+                                  data-pad="number"
+                                  data-order={cellOrder('lineup', c)}
                                   aria-label={`Set ${index + 1}, ${name}, atleta titolare in posizione ${ROMAN[c]}`}
                                   className={isDuplicate(s[lineupKey]?.[c]) ? 'vs-lineup-duplicate' : flagOf(lineupKey, c) ? 'vs-import-flag' : undefined}
                                   aria-invalid={isDuplicate(s[lineupKey]?.[c]) || undefined}
@@ -2850,6 +2860,8 @@ function SetEditor({ set: s, index, team, opponent, sheetTeams, canSwapSides = f
                             {substitutions.map((cell, c) => (
                               <td key={c} colSpan="2">
                                 <input
+                                  data-pad="number"
+                                  data-order={cellOrder('sub', c)}
                                   aria-label={`Set ${index + 1}, ${name}, riserva entrata in posizione ${ROMAN[c]}`}
                                   className={flagOf(subsKey, c, 'in') ? 'vs-import-flag' : undefined}
                                   title={flagOf(subsKey, c, 'in') || SUBSTITUTION_HINT}
@@ -2872,7 +2884,7 @@ function SetEditor({ set: s, index, team, opponent, sheetTeams, canSwapSides = f
                               {row === 0 && <th scope="row" rowSpan="2">Punteggio al cambio</th>}
                               {substitutions.map((cell, c) => (
                                 <td key={c} colSpan="2">
-                                  {scoreInput(`Set ${index + 1}, ${name}, posizione ${ROMAN[c]}, ${description}`, cell[field], value => updateSubstitution(c, field, value), flagOf(subsKey, c, field))}
+                                  {scoreInput(`Set ${index + 1}, ${name}, posizione ${ROMAN[c]}, ${description}`, cell[field], value => updateSubstitution(c, field, value), cellOrder(field, c), flagOf(subsKey, c, field))}
                                 </td>
                               ))}
                               <td className="vs-sheet-t" />
@@ -2886,6 +2898,8 @@ function SetEditor({ set: s, index, team, opponent, sheetTeams, canSwapSides = f
                                 return (
                                   <td key={`${c}-${half}`} className={half ? 'vs-sheet-half2' : 'vs-sheet-half1'}>
                                     <input
+                                      data-pad="turn"
+                                      data-order={cellOrder('turn', cellIdx)}
                                       aria-label={`Set ${index + 1}, ${name}, giro ${round + 1}, colonna ${c + 1}`}
                                       className={flagOf(key, cellIdx) ? 'vs-import-flag' : undefined}
                                       title={flagOf(key, cellIdx)}
@@ -2908,7 +2922,7 @@ function SetEditor({ set: s, index, team, opponent, sheetTeams, canSwapSides = f
                                   const list = [...timeouts]
                                   list[r - turnRows + 2] = next
                                   update({ [timeoutsKey]: list })
-                                }, flagOf(timeoutsKey, r - turnRows + 2))}
+                                }, cellOrder('timeout', r - turnRows + 2), flagOf(timeoutsKey, r - turnRows + 2))}
                               </td>
                             </tr>
                           ))}
