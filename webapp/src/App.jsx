@@ -14,7 +14,7 @@ import PrintToggle from './PrintToggle.jsx'
 import ScrollableTable from './ScrollableTable.jsx'
 import UpdateNotice, { UpdateSettings } from './UpdateNotice.jsx'
 import ImportLog from './ImportLog.jsx'
-import { loadPrintSections, savePrintSections } from './print-sections.js'
+import { BRIEF_SECTIONS, loadPrintSections, savePrintSections } from './print-sections.js'
 import { commonTeam, swapTeams } from './match-teams.js'
 import { isSetter, rosterPlayer } from './athletes.js'
 import { normalizeScore, supportedSoftwareList } from './pdf-parser'
@@ -38,6 +38,10 @@ import { displayName } from './match-names.js'
 import { liberoLines, liberoLinesPatch, validLiberoLine } from './libero-lines.js'
 import { saveFile, savedMessage } from './save-file.js'
 import SetterSuggestion from './SetterSuggestion.jsx'
+import LeaveDraftDialog from './LeaveDraftDialog.jsx'
+import RotationGapsNotice from './RotationGapsNotice.jsx'
+import { useLeaveDraft } from './leave-draft.js'
+import { rotationGaps } from './rotation-gaps.js'
 import { markSetters } from './setter-inference.js'
 import { buildMatchupRotations, encodeShareString, matchupFileName } from './matchup-exchange.js'
 import { AUTHOR_NAME, LICENSE_SPDX, LICENSE_URL, PRIVACY_URL, SOURCE_REPOSITORY_URL, releaseUrl } from './config.js'
@@ -166,6 +170,8 @@ function MainApp() {
     setActiveTab,
     draft,
     setDraft,
+    openDraft,
+    draftChanged,
     loading,
     busy,
     progress,
@@ -190,6 +196,9 @@ function MainApp() {
     closeInvertedView,
     savedMatch,
   } = useMatchStore()
+
+  const closeDraft = () => { openDraft(null); setError('') }
+  const { request: leaveRequest, leaveDraft, stay: stayOnDraft, leave: confirmLeave } = useLeaveDraft(draftChanged, closeDraft)
 
   // Rotation counts of the team that plays all the selected matches, in the MatchUp exchange format
   const shareWithMatchup = async (selected, how) => {
@@ -247,7 +256,8 @@ function MainApp() {
   const [exportIds, setExportIds] = useState([])
   // Blocks included in the PDF report (all by default); a block turned off is not drawn while exporting
   const [printSections, setPrintSections] = useState(loadPrintSections)
-  const includeInPdf = id => printSections[id] !== false
+  const [briefReport, setBriefReport] = useState(false)
+  const includeInPdf = id => (exportingPdf && briefReport ? BRIEF_SECTIONS.includes(id) : printSections[id] !== false)
   const setIncludeInPdf = (id, value) => setPrintSections(current => {
     const next = { ...current, [id]: value }
     savePrintSections(next)
@@ -258,6 +268,7 @@ function MainApp() {
   const [showMatchPicker, setShowMatchPicker] = useState(false)
   const [selectedHistoryIds, setSelectedHistoryIds] = useState([])
   const [searchMenuOpen, setSearchMenuOpen] = useState(false)
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const searchFieldRef = useRef(null)
 
   const searchResults = useMemo(() => {
@@ -284,8 +295,10 @@ function MainApp() {
 
   // Export report area to PDF: fit to A4 width and paginate at block boundaries (like spreadsheet "fit to width"),
   // with header and footer repeated on every page
-  const exportToPdf = async () => {
+  // brief: only the sections of "Report breve"
+  const exportToPdf = async (brief = false) => {
     if (!reportExportRef.current) return
+    setBriefReport(brief)
     setExportingPdf(true)
     // light theme, standard size and spacing during the capture (palette and font are kept)
     setPrintMode(true)
@@ -303,7 +316,7 @@ function MainApp() {
       // Page breaks: after blocks, or inside a table body keeping at least 3 rows before and 2 after the cut
       const tableRows = [...el.querySelectorAll('tbody')].flatMap(tbody => tbody.closest('.vs-rc-card') ? [] : [...tbody.rows].slice(2, -2))
       const breakPoints = [...new Set(
-        [...el.querySelectorAll(':scope > *, .vs-card, .vs-metrics-grid > *, .vs-charts-grid, .vs-flow-set, .vs-flow-reading-set, .vs-flow-synthesis, .vs-rc-splittable > *'), ...tableRows]
+        [...el.querySelectorAll(':scope > *, .vs-card, .vs-metrics-grid > *, .vs-charts-grid, .vs-flow-set, .vs-flow-reading-set, .vs-flow-synthesis, .vs-rc-splittable > *, .vs-tc-print, .vs-tc-seq'), ...tableRows]
           .map(node => Math.round(node.getBoundingClientRect().bottom - containerTop))
       )].sort((a, b) => a - b)
 
@@ -426,7 +439,7 @@ function MainApp() {
       const matchLabel = visibleMatches.length === 1 && visibleMatches[0]
         ? `${visibleMatches[0].team}_vs_${visibleMatches[0].opponent}_${visibleMatches[0].date}`
         : `${activeTeam}_Aggregato_${visibleMatches.length}_Gare`
-      const filename = `Report-Referto-Volley-${matchLabel.replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`
+      const filename = `Report-${brief ? 'breve-' : ''}Referto-Volley-${matchLabel.replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`
       const saved = await saveFile(pdf.output('blob'), filename, { filters: [{ name: 'PDF', extensions: ['pdf'] }] })
       if (saved) setMessage(savedMessage('Report PDF', saved))
     } catch (err) {
@@ -515,6 +528,14 @@ function MainApp() {
   const currentAnalysisTab = analysisTabs.some(([id]) => id === analysisTab) ? analysisTab : 'summary'
   // the PDF report always has every section (each with its own "Includi nel PDF")
   const inTab = id => exportingPdf || currentAnalysisTab === id
+  // Rallies and matches missing from the figures by rotation; the notice opens the choice of the setters
+  const gaps = useMemo(() => rotationGaps(visibleMatches, aggregatedAnalysis), [visibleMatches, aggregatedAnalysis])
+  const [settersRequest, setSettersRequest] = useState(null)
+  const chooseSetters = match => {
+    if (!isSingleMatch) setSelectedMatchId(match.id)
+    setAnalysisTab('rotations')
+    setSettersRequest(match.id)
+  }
   const totalDurationMinutes = useMemo(() => {
     if (!isSingleMatch || !visibleMatches[0]) return null
     return matchDuration(visibleMatches[0])
@@ -566,7 +587,11 @@ function MainApp() {
   }, [baseChart, trendEntries, isSingleMatch])
 
   const filterBar = (
-    <section className="vs-filter-bar" aria-label="Ricerca e filtri gare">
+    <section className={`vs-filter-bar${filtersOpen ? ' open' : ''}`} aria-label="Ricerca e filtri gare">
+              {/* narrow screens only (App.css): the filters open on request */}
+              <button type="button" className="vs-btn vs-btn-sm vs-btn-secondary vs-filter-toggle" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)}>
+                Cerca e filtra{hasActiveFilters(filters) ? ' · filtri attivi' : ''} <span aria-hidden="true">{filtersOpen ? '▴' : '▾'}</span>
+              </button>
               <div className="vs-filter-row">
                 <div className="vs-search-field" ref={searchFieldRef}>
                   <input
@@ -639,7 +664,8 @@ function MainApp() {
         accept="application/pdf,.pdf"
         hidden
         onChange={(e) => {
-          if (e.target.files?.[0]) readPdfFile(e.target.files[0])
+          const file = e.target.files?.[0]
+          if (file) leaveDraft(() => readPdfFile(file))
           e.target.value = ''
         }}
       />
@@ -653,6 +679,8 @@ function MainApp() {
           e.target.value = ''
         }}
       />
+
+      <LeaveDraftDialog request={leaveRequest} draft={draft} onStay={stayOnDraft} onLeave={confirmLeave} />
 
       <main id="contenuto" className="vs-shell" tabIndex={-1}>
         <UpdateNotice />
@@ -674,7 +702,7 @@ function MainApp() {
               <button
                 type="button"
                 className="vs-btn vs-btn-sm vs-btn-secondary"
-                onClick={() => { setDraft(null); setError(''); }}
+                onClick={() => leaveDraft(closeDraft)}
               >
                 ← Annulla e torna alla selezione
               </button>
@@ -721,9 +749,10 @@ function MainApp() {
             {/* If there is a draft being reviewed, show the verification form */}
             {draft && (
               <DraftReviewCard
+                key={draft.id}
                 draft={draft}
                 setDraft={setDraft}
-                onCancel={() => { setDraft(null); setError(''); }}
+                onCancel={() => leaveDraft(closeDraft)}
                 onSave={saveDraft}
                 onAddSet={addSetToDraft}
                 onRemoveSet={removeLastSetFromDraft}
@@ -762,7 +791,7 @@ function MainApp() {
                     type="button"
                     className="vs-btn vs-btn-secondary"
                     disabled={busy}
-                    onClick={() => startManualEntry()}
+                    onClick={() => leaveDraft(startManualEntry)}
                   >
                     Compila manualmente
                   </button>
@@ -821,7 +850,7 @@ function MainApp() {
                   <button
                     type="button"
                     className="vs-btn vs-btn-sm vs-btn-primary"
-                    onClick={() => startManualEntry()}
+                    onClick={() => leaveDraft(startManualEntry)}
                   >
                     Compila una gara manualmente
                   </button>
@@ -1026,7 +1055,7 @@ function MainApp() {
                   </button>
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+                <div className="vs-toolbar-export" style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
                   <div className="vs-metadata-line">
                     <span>{visibleMatches.length} {visibleMatches.length === 1 ? 'gara nella selezione' : 'gare nella selezione'}</span>
                     <span aria-hidden="true">·</span>
@@ -1037,11 +1066,20 @@ function MainApp() {
                     type="button"
                     className="vs-btn vs-btn-primary"
                     disabled={exportingPdf || !aggregatedAnalysis?.rows}
-                    onClick={exportToPdf}
+                    onClick={() => exportToPdf()}
                     style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}
                   >
                     <PdfIcon size={18} />
                     {exportingPdf ? 'Esportazione in corso…' : 'Esporta report PDF'}
+                  </button>
+                  <button
+                    type="button"
+                    className="vs-btn vs-btn-secondary"
+                    disabled={exportingPdf || !aggregatedAnalysis?.rows}
+                    title="PDF di poche pagine: riepilogo, grafici e le sei rotazioni a confronto"
+                    onClick={() => exportToPdf(true)}
+                  >
+                    Report breve
                   </button>
                   <PrintToggle checked={includeInPdf('glossary')} onChange={value => setIncludeInPdf('glossary', value)} label="Glossario nel PDF" printing={exportingPdf} />
                 </div>
@@ -1153,7 +1191,7 @@ function MainApp() {
                   <button
                     type="button"
                     className="vs-btn vs-btn-secondary"
-                    onClick={() => startManualEntry()}
+                    onClick={() => leaveDraft(startManualEntry)}
                   >
                     Compila manualmente
                   </button>
@@ -1187,6 +1225,7 @@ function MainApp() {
                 {/* Blocco Squadra analizzata / Info gara o aggregato */}
                 {isSingleMatch && visibleMatches[0] ? (
                   <div
+                    className="vs-match-info"
                     style={{
                       background: 'var(--vs-surface)',
                       border: '1px solid var(--vs-border)',
@@ -1225,10 +1264,10 @@ function MainApp() {
                         type="button"
                         className="vs-btn vs-btn-sm vs-btn-secondary"
                         title="Modifica atleti, nomi e dettagli della gara"
-                        onClick={() => {
-                          setDraft(savedMatch(visibleMatches[0]))
+                        onClick={() => leaveDraft(() => {
+                          openDraft(savedMatch(visibleMatches[0]))
                           setActiveTab('reports')
-                        }}
+                        })}
                       >
                         ✏️ Modifica {isFemaleAnalysis ? 'atlete' : 'atleti'} / gara
                       </button>
@@ -1297,6 +1336,8 @@ function MainApp() {
                 {!exportingPdf && <AnalysisTabs tabs={analysisTabs} active={currentAnalysisTab} onChange={setAnalysisTab} />}
 
                 {inTab('summary') && <>
+                <RotationGapsNotice gaps={gaps} printing={exportingPdf} onChoose={chooseSetters}
+                  matchName={isSingleMatch ? null : m => `${m.opponent} ${shortDate(m.date)}`} />
                 {/* Metric Cards */}
                 <GlossaryDetails />
 
@@ -1383,6 +1424,7 @@ function MainApp() {
                     title="Rendimento per rotazione (P1–P6)"
                     subtitle="Punti in fase break point vs punti subiti in fase cambio palla"
                     option={rotationOption}
+                    empty={gaps?.empty ? 'Rotazioni non determinate: manca l’indicazione di chi palleggia.' : ''}
                   />
                   <Chart
                     title={isSingleMatch ? 'Punti per set' : 'Andamento gare'}
@@ -1407,11 +1449,12 @@ function MainApp() {
                     {printToggle('rotations')}
                   </div>
 
-                  <div className="vs-table-wrap">
-                    <table className="vs-table">
+                  <ScrollableTable className="vs-table-wrap vs-rotations-wrap">
+                    <table className="vs-table vs-rotations-table">
                       <thead>
                         <tr>
                           <th>Rotazione</th>
+                          <th className="num-cell-header" title="MP BP meno MP CP: differenza tra le medie delle due fasi">Differenza MP</th>
                           <th className="num-cell-header" title="Turni totali in fase break point">TT BP</th>
                           <th className="num-cell-header" title="Punti conquistati dalla squadra mentre è al servizio">Punti BP</th>
                           <th className="num-cell-header" title="Media punti conquistati per turno in fase break point">MP BP</th>
@@ -1419,24 +1462,19 @@ function MainApp() {
                           <th className="num-cell-header" title="Turni totali in fase cambio palla">TT CP</th>
                           <th className="num-cell-header" title="Punti subiti in fase cambio palla: punti dell’avversario mentre la squadra è in ricezione">Punti subiti CP</th>
                           <th className="num-cell-header" title="Media punti subiti per turno in fase cambio palla">MP CP</th>
-                          <th className="num-cell-header" title="MP BP meno MP CP: differenza tra le medie delle due fasi">Differenza MP</th>
                         </tr>
                       </thead>
                       <tbody>
                         {aggregatedAnalysis.rows.map((r) => {
-                          const diff = (r.mean || 0) - (r.concededMean || 0)
+                          // no turn observed: the averages do not exist, and with no rotation at all neither do the counts
+                          const count = value => (gaps?.empty ? '–' : fmt(value))
+                          const mean = (value, turns) => (turns ? fmt(value) : '–')
+                          const diff = r.turns && r.concededTurns ? r.mean - r.concededMean : null
                           return (
                             <tr key={r.rotation}>
                               <td>
                                 <strong style={{ color: 'var(--vs-heading)', fontSize: '0.98rem' }}>P{r.rotation}</strong>
                               </td>
-                              <td className="num-cell">{fmt(r.turns)}</td>
-                              <td className="num-cell" style={{ fontWeight: 600 }}>{fmt(r.points)}</td>
-                              <td className="num-cell">{fmt(r.mean)}</td>
-                              <td className="num-cell">{fmt(r.share)}%</td>
-                              <td className="num-cell">{fmt(r.concededTurns)}</td>
-                              <td className="num-cell">{fmt(r.conceded)}</td>
-                              <td className="num-cell">{fmt(r.concededMean)}</td>
                               <td
                                 className="num-cell"
                                 style={{
@@ -1444,14 +1482,21 @@ function MainApp() {
                                   color: diff > 0 ? 'var(--vs-orange-ink)' : diff < 0 ? 'var(--vs-negative-text)' : 'var(--vs-muted)',
                                 }}
                               >
-                                {diff > 0 ? '+' : ''}{fmt(diff)}
+                                {diff === null ? '–' : `${diff > 0 ? '+' : ''}${fmt(diff)}`}
                               </td>
+                              <td className="num-cell">{count(r.turns)}</td>
+                              <td className="num-cell" style={{ fontWeight: 600 }}>{count(r.points)}</td>
+                              <td className="num-cell">{mean(r.mean, r.turns)}</td>
+                              <td className="num-cell">{gaps?.empty ? '–' : `${fmt(r.share)}%`}</td>
+                              <td className="num-cell">{count(r.concededTurns)}</td>
+                              <td className="num-cell">{count(r.conceded)}</td>
+                              <td className="num-cell">{mean(r.concededMean, r.concededTurns)}</td>
                             </tr>
                           )
                         })}
                       </tbody>
                     </table>
-                  </div>
+                  </ScrollableTable>
 
                   <p style={{ fontSize: '0.82rem', color: 'var(--vs-muted)', margin: '1rem 0 0' }}>
                     Il punto che riconquista il servizio appartiene alla fase cambio palla e viene escluso dai punti in fase break point.
@@ -1467,6 +1512,8 @@ function MainApp() {
                   <CourtAnalysis
                     key={`${visibleMatches[0].id}-rotations`}
                     part="rotations"
+                    openSetters={settersRequest === visibleMatches[0].id}
+                    onSettersOpened={() => setSettersRequest(null)}
                     match={visibleMatches[0]}
                     onUpdate={updateMatch}
                     printing={exportingPdf}
@@ -1564,7 +1611,7 @@ function MainApp() {
                   <button
                     type="button"
                     className="vs-btn vs-btn-sm vs-btn-primary"
-                    onClick={() => startManualEntry()}
+                    onClick={() => leaveDraft(startManualEntry)}
                   >
                     Compila una gara manualmente
                   </button>
@@ -1706,11 +1753,11 @@ function MainApp() {
                                   <button
                                     type="button"
                                     className="vs-btn vs-btn-sm vs-btn-secondary"
-                                    onClick={() => {
-                                      setDraft(structuredClone(m))
+                                    onClick={() => leaveDraft(() => {
+                                      openDraft(structuredClone(m))
                                       setActiveTab('reports')
                                       window.scrollTo({ top: 0, behavior: 'smooth' })
-                                    }}
+                                    })}
                                   >
                                     Modifica
                                   </button>
@@ -1888,6 +1935,7 @@ function DraftReviewCard({ draft, setDraft, onCancel, onSave, onAddSet, onRemove
   const [sourceUrl, setSourceUrl] = useState('')
   const rosterSectionRef = useRef(null)
   const saveActionRef = useRef(null)
+  const warningsRef = useRef(null)
   const scrolledForDraftIdRef = useRef(null)
   const sideA = draft.sideA || (draft.selectedSide === 'B' ? draft.opponent : draft.team)
   const sideB = draft.sideB || (draft.selectedSide === 'B' ? draft.team : draft.opponent)
@@ -1902,18 +1950,34 @@ function DraftReviewCard({ draft, setDraft, onCancel, onSave, onAddSet, onRemove
     }
   }, [draft?.pdf])
 
-  // Quando viene caricato un PDF o una gara, scorri verso l'alto fino all'elenco atleti / atlete
+  // Quando viene caricato un PDF o una gara, scorri fino ai dati da controllare o, se non ce ne sono, all'elenco atleti / atlete
   useEffect(() => {
     if (draft && !draft.isManual && draft.roster?.length > 0 && scrolledForDraftIdRef.current !== draft.id) {
       scrolledForDraftIdRef.current = draft.id
       const timer = setTimeout(() => {
-        rosterSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        ;(warningsRef.current || rosterSectionRef.current)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
       }, 250)
       return () => clearTimeout(timer)
     }
   }, [draft])
 
   const validationErrors = useMemo(() => validateMatch(draft), [draft])
+
+  // Sets of an imported or saved match with nothing to check start closed: their score is in the heading
+  const setsToCheck = new Set([
+    ...(draft.importWarnings || []).map(warning => warning.set),
+    ...validationErrors.map(error => Number(/^Set (\d)/.exec(error)?.[1])),
+  ])
+  const [closedSets, setClosedSets] = useState(() => new Set(
+    draft.isManual ? [] : draft.sets.map((_, index) => index).filter(index => !setsToCheck.has(index + 1))))
+  const toggleSet = (index, open) => setClosedSets(current => {
+    if (current.has(index) === !open) return current
+    const next = new Set(current)
+    if (open) next.delete(index)
+    else next.add(index)
+    return next
+  })
+  const allSetsOpen = draft.sets.every((_, index) => !closedSets.has(index))
 
   return (
     <div className="vs-card" style={{ borderColor: 'var(--vs-accent)' }}>
@@ -2054,6 +2118,25 @@ function DraftReviewCard({ draft, setDraft, onCancel, onSave, onAddSet, onRemove
           </div>
         )}
       </div>
+
+      {draft.importWarnings?.length > 0 && (
+        <div ref={warningsRef} style={{ scrollMarginTop: '5.5rem', margin: '1rem 0', padding: '0.85rem 1rem', background: 'var(--vs-warning-soft)', border: '1px solid var(--vs-warning-border)', borderRadius: '0.5rem', color: 'var(--vs-warning-ink)', fontSize: '0.85rem' }}>
+          <strong>Dati del PDF da controllare:</strong> {draft.sourceFormat === 'TBT'
+            ? 'alcuni valori non sono stati letti con certezza: l’app li ha ricavati dagli altri dati del referto, quando possibile. Confrontali con il PDF originale.'
+            : 'alcuni valori non sono stati letti come previsto o non sono coerenti tra loro. L’app non li ha corretti: confrontali con il PDF originale.'}
+          {draft.importWarnings.some(warning => warning.snippet) && (
+            <span> Nei set trovi anche i valori da controllare, ciascuno accanto al ritaglio del referto.</span>
+          )}
+          <ul style={{ margin: '0.4rem 0 0', paddingLeft: '1.25rem' }}>
+            {draft.importWarnings.filter(warning => !warning.snippet).map((warning, i) => (
+              <li key={i}>
+                {warning.set ? `Set ${warning.set}` : 'Referto'}{warning.team ? ` · ${warning.team}` : ''}: {warning.message}{warning.expected !== '' || warning.found !== '' ? ` Atteso: ${String(warning.expected)}; trovato: ${String(warning.found)}.` : ''}
+                <span style={{ display: 'block', fontSize: '0.76rem', opacity: 0.8 }}>Zona del PDF: {warning.zone}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {(draft.isManual || draft.roster?.length > 0) && (
         <div
@@ -2343,6 +2426,21 @@ function DraftReviewCard({ draft, setDraft, onCancel, onSave, onAddSet, onRemove
       </div>
 
       {/* Set by set editor */}
+      <div className="vs-sets-head">
+        <details className="vs-sets-help">
+          <summary>Come si legge la griglia dei set</summary>
+          <ul>
+            <li>{LINEUP_HINT}.</li>
+            <li>{SUBSTITUTION_HINT}.</li>
+            <li>Punteggi al cambio e ai time-out: prima i punti della squadra della griglia, poi quelli dell’avversaria, per esempio 12:16.</li>
+            <li>Libero: il numero di chi esce e quelli dei liberi che entrano, separati da un trattino, per esempio 73-70-76.</li>
+          </ul>
+        </details>
+        <button type="button" className="vs-btn vs-btn-sm vs-btn-secondary"
+          onClick={() => setClosedSets(new Set(allSetsOpen ? draft.sets.map((_, index) => index) : []))}>
+          {allSetsOpen ? 'Chiudi tutti i set' : 'Apri tutti i set'}
+        </button>
+      </div>
       {draft.sets.map((setObj, index) => (
         <SetEditor
           key={`${draft.team}-${index}`}
@@ -2353,6 +2451,9 @@ function DraftReviewCard({ draft, setDraft, onCancel, onSave, onAddSet, onRemove
           sheetTeams={draft.sheetTeams}
           canSwapSides={Boolean(draft.isManual)}
           warnings={draft.importWarnings}
+          open={!closedSets.has(index)}
+          onToggle={open => toggleSet(index, open)}
+          toCheck={setsToCheck.has(index + 1)}
           pdf={draft.pdf}
           update={(patch) => {
             setDraft(d => {
@@ -2404,25 +2505,6 @@ function DraftReviewCard({ draft, setDraft, onCancel, onSave, onAddSet, onRemove
           {draft.sets.length} {draft.sets.length === 1 ? 'set impostato' : 'set impostati'} · Supportati fino a 6 set (compreso Golden Set)
         </span>
       </div>
-
-      {draft.importWarnings?.length > 0 && (
-        <div style={{ margin: '1rem 0', padding: '0.85rem 1rem', background: 'var(--vs-warning-soft)', border: '1px solid var(--vs-warning-border)', borderRadius: '0.5rem', color: 'var(--vs-warning-ink)', fontSize: '0.85rem' }}>
-          <strong>Dati del PDF da controllare:</strong> {draft.sourceFormat === 'TBT'
-            ? 'alcuni valori non sono stati letti con certezza: l’app li ha ricavati dagli altri dati del referto, quando possibile. Confrontali con il PDF originale.'
-            : 'alcuni valori non sono stati letti come previsto o non sono coerenti tra loro. L’app non li ha corretti: confrontali con il PDF originale.'}
-          {draft.importWarnings.some(warning => warning.snippet) && (
-            <span> Nei set trovi anche i valori da controllare, ciascuno accanto al ritaglio del referto.</span>
-          )}
-          <ul style={{ margin: '0.4rem 0 0', paddingLeft: '1.25rem' }}>
-            {draft.importWarnings.filter(warning => !warning.snippet).map((warning, i) => (
-              <li key={i}>
-                {warning.set ? `Set ${warning.set}` : 'Referto'}{warning.team ? ` · ${warning.team}` : ''}: {warning.message}{warning.expected !== '' || warning.found !== '' ? ` Atteso: ${String(warning.expected)}; trovato: ${String(warning.found)}.` : ''}
-                <span style={{ display: 'block', fontSize: '0.76rem', opacity: 0.8 }}>Zona del PDF: {warning.zone}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
 
       {validationErrors.length > 0 && (
         <div style={{ margin: '1rem 0', padding: '0.85rem 1rem', background: 'var(--vs-danger-soft)', borderRadius: '0.5rem', color: 'var(--vs-danger-strong)', fontSize: '0.85rem' }}>
@@ -2613,7 +2695,7 @@ function ImportChecks({ set, warnings, names, pdf, update }) {
   )
 }
 
-function SetEditor({ set: s, index, team, opponent, sheetTeams, canSwapSides = false, warnings, pdf, update, onLineupCommit }) {
+function SetEditor({ set: s, index, team, opponent, sheetTeams, canSwapSides = false, warnings, open, onToggle, toCheck, pdf, update, onLineupCommit }) {
   const inputId = useId()
   const turnRows = s.turnRows || 4
   const flags = flaggedFields(warnings, index + 1, s)
@@ -2626,9 +2708,9 @@ function SetEditor({ set: s, index, team, opponent, sheetTeams, canSwapSides = f
   const setLabel = isGoldenSet ? 'Set 6 — Golden Set (a 15 punti)' : isTieBreak ? 'Set 5 — Tie-break (a 15 punti)' : `Set ${index + 1}`
 
   return (
-    <details className="vs-set-details" open>
+    <details className="vs-set-details" open={open} onToggle={event => onToggle(event.currentTarget.open)}>
       <summary className="vs-set-summary">
-        <span>{setLabel}</span>
+        <span>{setLabel}{toCheck && <span className="vs-set-check">da controllare</span>}</span>
         <span style={{ color: 'var(--vs-orange-ink)', fontSize: '1.05rem', fontVariantNumeric: 'tabular-nums' }}>
           {inSheetOrder([s.scoreOwn, s.scoreOther]).join(' – ')}
         </span>
@@ -2885,11 +2967,12 @@ function DeleteSelected({ count, noun, busy, onDelete }) {
   )
 }
 
-function Chart({ title, subtitle, option }) {
+// empty: sentence shown instead of the chart when its data are unknown
+function Chart({ title, subtitle, option, empty = '' }) {
   const containerRef = useRef(null)
 
   useEffect(() => {
-    if (!containerRef.current || !option) return
+    if (!containerRef.current || !option || empty) return
     const chart = echarts.init(containerRef.current)
     chart.setOption(option)
     const handleResize = () => chart.resize()
@@ -2899,7 +2982,7 @@ function Chart({ title, subtitle, option }) {
       observer.disconnect()
       chart.dispose()
     }
-  }, [option])
+  }, [option, empty])
 
   return (
     <article className="vs-card">
@@ -2909,7 +2992,9 @@ function Chart({ title, subtitle, option }) {
           {subtitle && <p className="vs-card-subtitle">{subtitle}</p>}
         </div>
       </div>
-      <div ref={containerRef} className="vs-chart-container" role="img" aria-label={title} />
+      {empty
+        ? <p className="vs-chart-empty">{empty}</p>
+        : <div ref={containerRef} className="vs-chart-container" role="img" aria-label={title} />}
     </article>
   )
 }

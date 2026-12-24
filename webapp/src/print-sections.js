@@ -14,6 +14,9 @@ export const PRINT_SECTIONS = [
   { id: 'glossary', label: 'Glossario' },
 ]
 
+// "Report breve": the pages to print or to send, whatever the choices for the full report
+export const BRIEF_SECTIONS = ['summary', 'charts', 'rotations']
+
 const KEY = 'referto-volley.print-sections'
 export const defaultPrintSections = () => Object.fromEntries(PRINT_SECTIONS.map(section => [section.id, true]))
 

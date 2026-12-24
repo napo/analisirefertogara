@@ -1,6 +1,6 @@
 // "Configurazioni in campo" and "Confronto delle rotazioni" for one match. Only display: the rally states
 // come from rally-state.js, every count from court-stats.js.
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { chooseSetter, matchStates, setterVerification } from './rally-state.js'
 import { rosterPlayer, isSetter } from './athletes.js'
 import { FEW_RALLIES, courtConfigurations } from './court-stats.js'
@@ -148,8 +148,9 @@ function SetterChoices({ match, ambiguities, saving, save, detailsRef, open }) {
   )
 }
 
+// openSetters: open the choice of the setters at once (asked from "Riepilogo"), then onSettersOpened
 // part: 'rotations' (setter choices and the comparison of the rotations), 'configurations', or both
-export default function CourtAnalysis({ match, onUpdate, printing = false, includeInPdf = () => true, printToggle = () => null, part = 'all' }) {
+export default function CourtAnalysis({ match, onUpdate, printing = false, includeInPdf = () => true, printToggle = () => null, part = 'all', openSetters = false, onSettersOpened = () => {} }) {
   const sets = useMemo(() => matchStates(match), [match])
   const states = useMemo(() => sets.flatMap(set => set.states), [sets])
   const ambiguities = useMemo(() => sets.flatMap(set => set.ambiguities), [sets])
@@ -164,19 +165,25 @@ export default function CourtAnalysis({ match, onUpdate, printing = false, inclu
     setSaving(true)
     try { await onUpdate(next) } finally { setSaving(false) }
   }
-  const clarify = () => {
+  const clarify = (block = 'center') => {
     const node = choicesRef.current
     if (!node) return
     node.open = true
-    node.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    node.scrollIntoView({ behavior: 'smooth', block })
     node.querySelector('input')?.focus({ preventScroll: true })
   }
+  useEffect(() => {
+    if (!openSetters) return
+    clarify('start')
+    onSettersOpened()
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openSetters])
 
   return (
     <div className="vs-court-analysis">
       {part !== 'configurations' && !printing && <SetterChoices match={match} ambiguities={ambiguities} saving={saving} save={save} detailsRef={choicesRef} open={verification.open} />}
 
-      {part !== 'configurations' && <RotationComparison match={match} sets={sets} states={states} printing={printing} includeInPdf={includeInPdf} printToggle={printToggle} verification={verification} onVerify={clarify} />}
+      {part !== 'configurations' && <RotationComparison match={match} sets={sets} states={states} printing={printing} includeInPdf={includeInPdf} printToggle={printToggle} verification={verification} onVerify={() => clarify()} />}
 
       {part !== 'rotations' && !(printing && !includeInPdf('configurations')) && <section className="vs-card">
         <div className="vs-court-title"><h2 className="vs-card-title">Configurazioni in campo</h2>{printToggle('configurations')}</div>

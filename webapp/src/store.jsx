@@ -80,6 +80,13 @@ export function MatchStoreProvider({ children }) {
   const [selectedTeam, setSelectedTeam] = useState('')
   const [activeTab, setActiveTab] = useState('reports') // 'reports' = "Referti di gara", 'analysis' = "Analisi referto", 'history' = "Storico gare"
   const [draft, setDraft] = useState(null)
+  // The draft as it was opened: every edit makes a new object, so a different one has changes not saved
+  const [openedDraft, setOpenedDraft] = useState(null)
+  const draftChanged = Boolean(draft) && draft !== openedDraft
+  const openDraft = useCallback(next => {
+    setOpenedDraft(next)
+    setDraft(next)
+  }, [])
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
@@ -311,7 +318,7 @@ export function MatchStoreProvider({ children }) {
         : parsed.sourceFormat === 'FIPAV' && (existing.parserVersion || 0) < 3
           ? 'Aggiornati gli ingressi del libero e le sostituzioni dal PDF. Verifica e salva per correggere il numero di atleti coinvolti.'
           : 'Referto già presente: verifica i nomi e salva per aggiornare la gara esistente.')
-      setDraft(prepared)
+      openDraft(prepared)
       setLatestMatchId(prepared.id)
       setActiveTab('reports')
     } catch (e) {
@@ -322,16 +329,16 @@ export function MatchStoreProvider({ children }) {
       setProgressNotice('')
       setProgressLog([])
     }
-  }, [matches])
+  }, [matches, openDraft])
 
   // Start a new manual match entry
   const startManualEntry = useCallback(() => {
     setError('')
     setMessage('')
     const blank = createBlankMatch()
-    setDraft(blank)
+    openDraft(blank)
     setActiveTab('reports')
-  }, [])
+  }, [openDraft])
 
   // Add an extra set to draft (up to 6 sets for Golden Set)
   const addSetToDraft = useCallback(() => {
@@ -543,6 +550,8 @@ export function MatchStoreProvider({ children }) {
     setActiveTab,
     draft,
     setDraft,
+    openDraft,
+    draftChanged,
     loading,
     busy,
     progress,
@@ -586,6 +595,8 @@ export function MatchStoreProvider({ children }) {
     aggregatedAnalysis,
     activeTab,
     draft,
+    openDraft,
+    draftChanged,
     loading,
     busy,
     progress,

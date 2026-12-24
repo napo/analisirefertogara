@@ -1,41 +1,64 @@
-import React, { useEffect, useId, useRef, useState } from 'react'
+import React, { useId, useLayoutEffect, useRef, useState } from 'react'
 import { glossaryEntries, glossaryEntry, glossaryFull, glossaryTerm, glossaryTooltip } from './glossary'
+import { tipPosition } from './tip-position.js'
 
-// Contextual help "ⓘ": opens on hover, keyboard focus and tap; Escape closes it. The same definition is
-// always available in the glossary too.
+// Contextual help "ⓘ": opens on hover, keyboard focus and tap (a tap keeps it open); Escape or a tap
+// elsewhere closes it. The box is placed inside the window, so it is never cut by the edge of the screen or
+// of a scrolling table. The same definition is always available in the glossary too.
 export function InfoTip({ id }) {
-  const [open, setOpen] = useState(false)
+  const [near, setNear] = useState(false) // mouse over it or keyboard focus
+  const [pinned, setPinned] = useState(false)
   const tipId = useId()
   const ref = useRef(null)
+  const tipRef = useRef(null)
   const text = glossaryTooltip(id)
-  useEffect(() => {
+  const open = near || pinned
+  const close = () => { setNear(false); setPinned(false) }
+  useLayoutEffect(() => {
     if (!open) return undefined
-    const close = event => {
-      if (event.type === 'keydown' ? event.key === 'Escape' : !ref.current?.contains(event.target)) setOpen(false)
+    const place = () => {
+      const tip = tipRef.current
+      const { left, top } = tipPosition(ref.current.getBoundingClientRect(), tip.getBoundingClientRect(), { width: document.documentElement.clientWidth, height: window.innerHeight })
+      tip.style.left = `${left}px`
+      tip.style.top = `${top}px`
     }
-    document.addEventListener('keydown', close)
-    document.addEventListener('pointerdown', close)
+    const onEvent = event => {
+      if (event.type === 'keydown' ? event.key === 'Escape' : !ref.current?.contains(event.target)) close()
+    }
+    place()
+    document.addEventListener('keydown', onEvent)
+    document.addEventListener('pointerdown', onEvent)
+    window.addEventListener('scroll', place, true)
+    window.addEventListener('resize', place)
     return () => {
-      document.removeEventListener('keydown', close)
-      document.removeEventListener('pointerdown', close)
+      document.removeEventListener('keydown', onEvent)
+      document.removeEventListener('pointerdown', onEvent)
+      window.removeEventListener('scroll', place, true)
+      window.removeEventListener('resize', place)
     }
   }, [open])
   return (
-    <span className={`vs-infotip${open ? ' open' : ''}`} ref={ref}>
+    <span className={`vs-infotip${open ? ' open' : ''}`} ref={ref}
+      onPointerEnter={event => { if (event.pointerType === 'mouse') setNear(true) }}
+      onPointerLeave={event => { if (event.pointerType === 'mouse') setNear(false) }}
+    >
       <button
         type="button"
         className="vs-infotip-button"
         aria-label={`Che cosa significa: ${glossaryEntry(id).term}`}
         aria-expanded={open}
         aria-describedby={tipId}
+        onFocus={() => setNear(true)}
+        onBlur={close}
         onClick={event => {
           event.stopPropagation()
-          setOpen(value => !value)
+          if (pinned) close()
+          else setPinned(true)
         }}
       >
         i
       </button>
-      <span role="tooltip" id={tipId} className="vs-infotip-text">{text}</span>
+      <span role="tooltip" id={tipId} ref={tipRef} className="vs-infotip-text">{text}</span>
     </span>
   )
 }

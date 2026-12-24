@@ -36,7 +36,10 @@
 .vs-court-verify, .vs-court-verify-badge { background: var(--vs-verify-bg); color: var(--vs-verify-ink); border: 2px solid var(--vs-verify-border); font-weight: 700; }
 .vs-court-verify:hover, .vs-court-verify:focus-visible { background: var(--vs-verify-hover); }
 .vs-court-verify-badge { display: inline-block; margin-left: .5rem; padding: 0 .45rem; border-radius: 999px; font-size: .78rem; }
-.vs-court-verify-note { padding: .6rem .8rem; border-left: 5px solid var(--vs-verify-border); background: var(--vs-warning-soft); color: var(--vs-verify-ink); font-weight: 600; }
+.vs-court-verify-note { padding: .6rem .8rem; border-left: 5px solid var(--vs-verify-border); background: var(--vs-warning-soft); color: var(--vs-warning-ink); font-weight: 600; }
+/* names of two athletes in one button: on a phone the text wraps instead of leaving the screen */
+.vs-court-verify-note .vs-btn { white-space: normal; text-align: left; min-width: 0; overflow-wrap: anywhere; }
+.vs-court-setters { scroll-margin-top: calc(var(--vs-navbar-height, 4.5rem) + 4.5rem); }
 .vs-court-title { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; }
 .vs-court-uncertain { color: var(--vs-muted); font-style: italic; text-decoration: underline dotted; cursor: help; }
 
@@ -127,6 +130,10 @@ button.vs-rc-cell:focus-visible, button.vs-rc-cell[aria-pressed="true"] { outlin
 .vs-rc-dc-list summary { cursor: pointer; font-weight: 700; }
 .vs-pdf-export .vs-rc-card { break-inside: avoid; }
 .vs-pdf-export .vs-rc-grid { min-width: 0; }
+/* html2canvas fills inset shadows and gradients with calc() stops: a border and plain percentages in the PDF */
+.vs-pdf-export .vs-rc-formation span, .vs-pdf-export .vs-rc-court-grid span:not(.uncertain) { border: 1.5px solid transparent; margin: -1.5px 0; }
+.vs-pdf-export .vs-rc-formation span.setter, .vs-pdf-export .vs-rc-court-grid span.setter { box-shadow: none; border-color: var(--vs-ink); }
+.vs-pdf-export .vs-rc-axis { background: linear-gradient(to top right, transparent 49.4%, var(--vs-line) 49.4%, var(--vs-line) 50.6%, transparent 50.6%); }
 @media (max-width: 560px) { .vs-rc-courts { grid-template-columns: 1fr; } }
 @media (forced-colors: active) {
   .vs-rc-cell { border: 1px solid CanvasText; }

@@ -12,6 +12,7 @@
     "newbit-print.js",
     "on-court.js",
     "parser-api.js",
+    "pdf-errors.js",
     "pdf-parser.js",
     "pdf-worker.js",
     "pdf.js",

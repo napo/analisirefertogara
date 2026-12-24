@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { PRINT_SECTIONS, defaultPrintSections, loadPrintSections, savePrintSections } from '../src/print-sections.js'
+import { BRIEF_SECTIONS, PRINT_SECTIONS, defaultPrintSections, loadPrintSections, savePrintSections } from '../src/print-sections.js'
 
 test('PDF blocks: all included by default, choice saved and restored, defaults without storage', () => {
   assert.ok(Object.values(defaultPrintSections()).every(Boolean))
@@ -25,4 +25,9 @@ test('PDF blocks: all included by default, choice saved and restored, defaults w
   assert.deepEqual(loadPrintSections(), defaultPrintSections())
   assert.doesNotThrow(() => savePrintSections(defaultPrintSections()))
   delete globalThis.localStorage
+})
+
+test('Report breve: only existing blocks', () => {
+  assert.ok(BRIEF_SECTIONS.length)
+  assert.ok(BRIEF_SECTIONS.every(id => PRINT_SECTIONS.some(section => section.id === id)))
 })

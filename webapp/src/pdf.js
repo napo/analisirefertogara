@@ -4,6 +4,7 @@ import './polyfills'
 import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist/legacy/build/pdf.mjs'
 import { isPrintedPdf, parseItems, PRINTED_PDF_NOTICE, printedPdfMessage, supportedSoftwareList } from './pdf-parser.js'
 import { hashBuffer } from './hash.js'
+import { EMPTY_FILE_MESSAGE, pdfErrorMessage } from './pdf-errors.js'
 // Worker created by the app (pdf-worker.js loads the polyfills, then pdf.js); one for the whole session
 GlobalWorkerOptions.workerPort = new Worker(new URL('./pdf-worker.js', import.meta.url), { type: 'module' })
 
@@ -47,6 +48,7 @@ async function readSheetPages(blob) {
 }
 
 export async function importPdf(file, { onProgress = () => {}, onNotice = () => {} } = {}) {
+  if (!file.size) throw Error(EMPTY_FILE_MESSAGE)
   if (file.size > 20 * 1024 * 1024) throw Error('Il PDF supera il limite di 20 MB.')
   onProgress('Apertura del PDF…')
   const buffer = await file.arrayBuffer()
@@ -73,5 +75,7 @@ export async function importPdf(file, { onProgress = () => {}, onNotice = () => 
       match = parseItems(content.items, viewport.width, viewport.height, operatorList)
     }
     return { ...match, id: hash, fileName: file.name, pdf: new Blob([buffer], { type: 'application/pdf' }), importedAt: new Date().toISOString() }
+  } catch (error) {
+    throw Error(pdfErrorMessage(error), { cause: error })
   } finally { await task.destroy() }
 }
